@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+// :app-local —— 基础版（全离线，不声明网络权限）
+android {
+    namespace 'com.cyclebell.app.local'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.cyclebell.app'
+        minSdk 26
+        targetSdk 33
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':core')
+}

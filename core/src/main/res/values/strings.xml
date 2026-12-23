@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">事不忘</string>
+
+    <!-- 主界面 -->
+    <string name="date_pattern">yyyy年M月d日 EEEE</string>
+    <string name="progress_empty">今日暂无待办事项</string>
+    <string name="progress_format">已完成 %1$d / %2$d</string>
+    <string name="checklist_count_format">%1$d / %2$d 已完成</string>
+    <string name="deleted_template">已删除模板</string>
+    <string name="empty_title">今日暂无待办清单</string>
+    <string name="empty_hint">创建模板并设置生成星期后，系统将按设定自动生成每日清单</string>
+    <string name="btn_go_templates">进入模板管理</string>
+    <string name="tab_today">今日</string>
+    <string name="tab_templates">模板</string>
+    <string name="tab_reminders">提醒</string>
+    <string name="api_badge">接口版</string>
+    <string name="btn_api_service">接口服务</string>
+    <string name="btn_about">关于</string>
+
+    <!-- 通用按钮 -->
+    <string name="btn_edit">编辑</string>
+    <string name="btn_save">保存</string>
+    <string name="btn_reset">重置</string>
+    <string name="btn_delete">删除</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_confirm">确定</string>
+    <string name="unnamed_template">未命名模板</string>
+    <string name="saved_success">已保存</string>
+    <string name="deleted_success">已删除</string>
+    <string name="reset_success">已重置</string>
+    <string name="confirm_reset_title">确认重置？</string>
+
+    <!-- 模板管理 -->
+    <string name="template_list_title">模板管理</string>
+    <string name="btn_new_template">新建模板</string>
+    <string name="template_items">事项 %1$d 项</string>
+    <string name="template_auto">每%1$s 00:00 自动生成清单（点击修改）</string>
+    <string name="template_reminders">提醒 %1$d 个</string>
+    <string name="template_no_reminder">无提醒（可在提醒管理中添加）</string>
+    <string name="empty_templates">暂无模板，点击右上角「新建模板」添加</string>
+    <string name="pick_auto_title">自动生成清单 · %1$s</string>
+    <string name="auto_save_success">生成规则已保存</string>
+    <string name="confirm_delete_template_title">删除模板</string>
+    <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单、关联提醒及系统日历日程将同步删除，此操作不可撤销。</string>
+
+    <!-- 模板编辑 -->
+    <string name="template_edit_title">编辑模板</string>
+    <string name="template_new_title">新建模板</string>
+    <string name="hint_template_name">模板名称（如：每日健康、每周复盘）</string>
+    <string name="section_items">事项清单（可不限数量添加）</string>
+    <string name="hint_item">事项名称（如：服药、跑步、阅读 20 页）</string>
+    <string name="btn_add_item">添加事项</string>
+    <string name="err_item_empty">事项名称不能为空</string>
+    <string name="err_template_name_empty">请输入模板名称</string>
+    <string name="confirm_reset_template_msg">模板名称与事项清单将被清空。</string>
+    <string name="confirm_delete_template_short">确认删除模板？已生成的清单、关联提醒及系统日历日程将同步删除，此操作不可撤销。</string>
+
+    <!-- 提醒管理 -->
+    <string name="reminder_list_title">提醒管理</string>
+    <string name="btn_new_reminder">新建提醒</string>
+    <string name="empty_reminders">暂无提醒，点击右上角「新建提醒」添加</string>
+    <string name="btn_holiday_settings">节假日设置</string>
+    <string name="holiday_note">内置国务院办公厅公布的 %1$d–%2$d 年放假及调休安排，未覆盖年份按周末判定；可在节假日设置中补充自定义日期。</string>
+    <string name="holiday_settings_title">节假日设置</string>
+    <string name="holiday_builtin_note">官方放假与调休安排已内置（%1$d–%2$d 年），未覆盖年份按周末判定；自定义日期优先于内置判定。</string>
+    <string name="custom_rest_days">自定义休息日</string>
+    <string name="custom_work_days">自定义工作日（调休补班）</string>
+    <string name="btn_add_day">添加日期</string>
+    <string name="empty_days">暂无自定义日期</string>
+
+    <!-- 提醒编辑 -->
+    <string name="reminder_new_title">新建提醒</string>
+    <string name="reminder_edit_title">编辑提醒</string>
+    <string name="section_reminder_type">提醒类型</string>
+    <string name="type_week">周循环</string>
+    <string name="type_month">月循环</string>
+    <string name="section_week_date">重复日期（周循环）</string>
+    <string name="week_daily">每日</string>
+    <string name="week_selected">指定星期（可多选）</string>
+    <string name="week_rest">法定休息日</string>
+    <string name="week_work">工作日</string>
+    <string name="week_mon">星期一</string>
+    <string name="week_tue">星期二</string>
+    <string name="week_wed">星期三</string>
+    <string name="week_thu">星期四</string>
+    <string name="week_fri">星期五</string>
+    <string name="week_sat">星期六</string>
+    <string name="week_sun">星期日</string>
+    <string name="section_month_date">重复日期（月循环）</string>
+    <string name="month_start">每月 1 日</string>
+    <string name="month_mid">每月 15 日</string>
+    <string name="month_end">每月最后一日</string>
+    <string name="section_holiday">节假日设置</string>
+    <string name="holiday_none">不限制（按所选日期）</string>
+    <string name="holiday_skip_rest">法定休息日不提醒</string>
+    <string name="holiday_only_rest">仅法定休息日提醒</string>
+    <string name="holiday_builtin_hint">内置国务院办公厅公布的 %1$d–%2$d 年放假及调休安排</string>
+    <string name="btn_manage_holidays">自定义节假日</string>
+    <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
+    <string name="btn_add_time">添加时间点</string>
+    <string name="section_select_template">选择模板</string>
+    <string name="switch_important">重要提醒（静音或免打扰模式下仍响铃）</string>
+    <string name="switch_enabled">启用提醒</string>
+    <string name="btn_save_reminder">保存提醒</string>
+    <string name="err_no_template">请先在「模板管理」中新建模板</string>
+    <string name="err_no_time">请至少添加一个提醒时间点</string>
+    <string name="err_too_many_times">最多支持 5 个提醒时间点</string>
+    <string name="err_dup_time">时间点 %1$s 已存在，请勿重复添加</string>
+    <string name="err_dup_time_pick">该时间点已存在，请选择其他时间</string>
+    <string name="err_weekdays_empty">请至少选择一个星期选项</string>
+    <string name="err_holiday_conflict">重复日期与节假日设置冲突，请调整后再保存</string>
+    <string name="err_select_template">请选择模板</string>
+    <string name="saved_and_synced">已保存并同步日历日程</string>
+    <string name="confirm_reset_reminder_msg">所有选项将恢复为默认值。</string>
+    <string name="confirm_delete_reminder_title">确认删除提醒？</string>
+    <string name="confirm_delete_reminder_msg">关联的系统日历日程将同步删除，此操作不可撤销。</string>
+
+    <!-- 全屏提醒 -->
+    <string name="ring_title">待办提醒</string>
+    <string name="ring_dismiss">确认</string>
+    <string name="ring_snooze">10 分钟后再次提醒</string>
+    <string name="ring_no_checklist">当日清单尚未生成</string>
+    <string name="ring_all_done">当日清单已全部完成</string>
+    <string name="ring_channel_name">事不忘提醒</string>
+    <string name="ring_channel_desc">到达提醒时间时响铃</string>
+    <string name="ring_notif_title">事不忘提醒</string>
+    <string name="ring_notif_text">点击查看当日待办清单</string>
+    <string name="ring_time_format">%1$s · 重要提醒</string>
+    <string name="ring_pending_prefix">未完成：%1$s</string>
+
+    <!-- 关于 -->
+    <string name="about_title">关于</string>
+    <string name="about_subtitle">周期清单与系统日历双提醒 · 无广告 · 无统计</string>
+    <string name="about_author">作者</string>
+    <string name="about_author_value">faron7</string>
+    <string name="about_project">项目</string>
+    <string name="about_project_url">github.com/faron7/cycle-bell-android</string>
+    <string name="about_qq">QQ</string>
+    <string name="about_qq_value">2241214</string>
+    <string name="about_footer">无广告 · 无统计 · 无账号 · MIT 开源协议</string>
+    <string name="btn_check_update">检查更新</string>
+    <string name="btn_license">开源许可（MIT）</string>
+    <string name="btn_open_project">打开项目主页</string>
+    <string name="btn_close">关闭</string>
+    <string name="no_browser">未找到可用的浏览器</string>
+    <string name="update_latest">当前已是最新版本（v%1$s）</string>
+    <string name="update_found_title">发现新版本 v%1$s</string>
+    <string name="update_found_msg">当前版本 v%1$s，GitHub 已发布 v%2$s，是否更新？</string>
+    <string name="update_confirm">更新</string>
+    <string name="update_later">暂不更新</string>
+    <string name="update_notice_title">事不忘 · 发现新版本</string>
+    <string name="update_channel_name">版本更新通知</string>
+    <string name="check_update_title">检查更新</string>
+    <string name="version_unknown">未知</string>
+</resources>

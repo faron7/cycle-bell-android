@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+// :app-ai —— 接口版（基础版全部功能 + 局域网 HTTP 接口 + 检查更新）
+android {
+    namespace 'com.cyclebell.app.ai'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.cyclebell.app.ai'
+        minSdk 26
+        targetSdk 33
+        versionCode rootProject.ext.appVersionCode
+        versionName rootProject.ext.appVersionName
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':core')
+}

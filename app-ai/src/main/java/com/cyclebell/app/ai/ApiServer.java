@@ -1,0 +1,569 @@
+package com.cyclebell.app.ai;
+
+import com.cyclebell.app.data.ChecklistStore;
+import com.cyclebell.app.data.ReminderStore;
+import com.cyclebell.app.data.TemplateStore;
+import com.cyclebell.app.scheduler.ChecklistGenerator;
+import com.cyclebell.app.scheduler.ReminderScheduler;
+import com.cyclebell.app.spi.ApiLock;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 接口版内置的本地 HTTP 服务（纯 Java Socket 手写，无第三方依赖）。
+ *
+ * 三重验证，缺一不可：
+ *   1. 同一局域网：来源 IP 须为 RFC1918 私有地址（127.0.0.1 也放行，便于本机自测）
+ *   2. 密钥：X-Api-Key 头或 ?key= 传入（每次「生成连接信息」重新生成）
+ *   3. 会话：只在本 App 前台、凭证弹窗打开期间运行；关闭弹窗即停止
+ *
+ * 任何一次通过校验的请求都会让界面进入「AI 操作中」锁定态（ApiLock），
+ * 防止人和 AI 同时写同一份数据；停止请求 60 秒后自动解锁。
+ */
+public class ApiServer {
+
+    private static final int BASE_PORT = 8765;
+    private static final int PORT_TRIES = 8;
+    private static final int MAX_HEAD = 64 * 1024;
+    private static final int MAX_BODY = 128 * 1024;
+
+    private final android.content.Context app;
+    private final Runnable onChanged;
+
+    private volatile boolean running = false;
+    private ServerSocket serverSocket;
+    private Thread acceptThread;
+    private Thread unlockThread;
+    private int port = 0;
+
+    public ApiServer(android.content.Context c, Runnable onChanged) {
+        this.app = c.getApplicationContext();
+        this.onChanged = onChanged;
+    }
+
+    /** 当前端口（未启动为 0） */
+    public int port() {
+        return port;
+    }
+
+    /** 本机在局域网里的 IPv4 地址 */
+    public static String lanIp(android.content.Context c) {
+        try {
+            Enumeration<NetworkInterface> nets = NetworkInterface.getNetworkInterfaces();
+            while (nets.hasMoreElements()) {
+                NetworkInterface net = nets.nextElement();
+                if (net == null || !net.isUp() || net.isLoopback()) continue;
+                Enumeration<InetAddress> addrs = net.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress addr = addrs.nextElement();
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                        return addr.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "127.0.0.1";
+    }
+
+    public synchronized void start() {
+        if (running) return;
+        try {
+            for (int p = BASE_PORT; p < BASE_PORT + PORT_TRIES; p++) {
+                try {
+                    serverSocket = new ServerSocket();
+                    serverSocket.setReuseAddress(true);
+                    serverSocket.bind(new InetSocketAddress(p), 4);
+                    port = p;
+                    break;
+                } catch (IOException e) {
+                    serverSocket = null; // 被占用，试下一个
+                }
+            }
+            if (serverSocket == null) return;
+            running = true;
+            acceptThread = new Thread(this::acceptLoop, "cyclebell-api");
+            acceptThread.setDaemon(true);
+            acceptThread.start();
+            unlockThread = new Thread(this::unlockLoop, "cyclebell-unlock");
+            unlockThread.setDaemon(true);
+            unlockThread.start();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public synchronized void stop() {
+        running = false;
+        if (serverSocket != null) {
+            try { serverSocket.close(); } catch (IOException ignored) { }
+            serverSocket = null;
+        }
+        ApiLock.forceUnlock();
+    }
+
+    private void acceptLoop() {
+        while (running) {
+            try (Socket sock = serverSocket.accept()) {
+                sock.setSoTimeout(15000);
+                handle(sock);
+            } catch (IOException ignored) {
+                if (running) { /* 单次失败继续等 */ }
+            }
+        }
+    }
+
+    /** 60 秒静默自动解锁轮询 */
+    private void unlockLoop() {
+        while (running) {
+            try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
+            boolean was = ApiLock.isLocked();
+            ApiLock.maybeUnlock();
+            if (was && !ApiLock.isLocked()) notifyLock(false);
+        }
+    }
+
+    private void handle(Socket sock) throws IOException {
+        InputStream in = sock.getInputStream();
+        OutputStream out = sock.getOutputStream();
+        // 请求行 + 头
+        BufferedReader br = new BufferedReader(
+                new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
+        String requestLine = br.readLine();
+        if (requestLine == null) return;
+        String[] parts = requestLine.split(" ");
+        if (parts.length < 2) return;
+        String method = parts[0].toUpperCase(Locale.US);
+        String rawPath = parts[1];
+
+        Map<String, String> headers = new ConcurrentHashMap<>();
+        String line;
+        int headLen = 0;
+        while ((line = br.readLine()) != null && !line.isEmpty()) {
+            int idx = line.indexOf(':');
+            if (idx > 0) headers.put(line.substring(0, idx).trim().toLowerCase(Locale.US),
+                                   line.substring(idx + 1).trim());
+            headLen += line.length() + 2;
+            if (headLen > MAX_HEAD) return;
+        }
+        // body
+        byte[] body = new byte[0];
+        String contentLength = headers.get("content-length");
+        if (contentLength != null) {
+            int n = Integer.parseInt(contentLength.trim());
+            if (n > 0 && n <= MAX_BODY) {
+                body = new byte[n];
+                int off = 0;
+                while (off < n) {
+                    int r = in.read(body, off, n - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            }
+        }
+
+        String ip = sock.getInetAddress().getHostAddress();
+        if (!isPrivateOrLoopback(ip)) {
+            write(out, 403, errJson("仅允许局域网访问"));
+            return;
+        }
+        String key = headers.get("x-api-key");
+        if (key == null || key.isEmpty()) {
+            String qs = rawPath.substring(rawPath.indexOf('?') + 1);
+            for (String kv : qs.split("&")) {
+                String[] pair = kv.split("=", 2);
+                if (pair.length == 2 && pair[0].equals("key")) {
+                    try { key = URLDecoder.decode(pair[1], "UTF-8"); } catch (Exception e) { }
+                }
+            }
+        }
+        ApiCredentials creds = new ApiCredentials(app);
+        if (!creds.hasKey() || !creds.currentKey().equals(key)) {
+            write(out, 401, errJson("密钥无效或已过期，请重新生成连接信息"));
+            return;
+        }
+
+        ApiLock.touchRequest();
+        notifyLock(true);
+
+        // 路径（去 query）
+        String path = rawPath.contains("?") ? rawPath.substring(0, rawPath.indexOf('?')) : rawPath;
+        try {
+            String resp;
+            int code = 200;
+            if ("GET".equals(method) && path.equals("/api/ping")) {
+                resp = pingJson();
+            } else if ("GET".equals(method) && path.equals("/api/doc")) {
+                resp = docJson();
+            } else if ("GET".equals(method) && path.equals("/api/templates")) {
+                resp = templatesJson();
+            } else if ("POST".equals(method) && path.equals("/api/templates")) {
+                resp = saveTemplate(body, true);
+            } else if ("PUT".equals(method) && path.matches("/api/templates/\\d+")) {
+                long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
+                resp = saveTemplate(body, false, id);
+            } else if ("DELETE".equals(method) && path.matches("/api/templates/\\d+")) {
+                long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
+                ReminderScheduler.removeTemplate(app, id);
+                TemplateStore.delete(app, id);
+                resp = okJson("模板已删除");
+            } else if ("GET".equals(method) && path.equals("/api/reminders")) {
+                resp = remindersJson();
+            } else if ("POST".equals(method) && path.equals("/api/reminders")) {
+                resp = saveReminder(body, true, 0);
+            } else if ("PUT".equals(method) && path.matches("/api/reminders/\\d+")) {
+                long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
+                resp = saveReminder(body, false, id);
+            } else if ("DELETE".equals(method) && path.matches("/api/reminders/\\d+")) {
+                long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
+                ReminderScheduler.removeReminder(app, id);
+                resp = okJson("提醒已删除");
+            } else if ("GET".equals(method) && path.equals("/api/checklists")) {
+                resp = checklistsJson(parseQuery(rawPath).get("date"));
+            } else if ("POST".equals(method) && path.equals("/api/checklists")) {
+                resp = generateChecklist(body);
+            } else if ("POST".equals(method) && path.matches("/api/checklists/\\d+/toggle")) {
+                String[] seg = path.split("/");
+                long clId = Long.parseLong(seg[3]);
+                JSONObject bodyObj = body.length == 0 ? new JSONObject() : new JSONObject(new String(body, StandardCharsets.UTF_8));
+                int index = bodyObj.optInt("index", -1);
+                boolean done = bodyObj.optBoolean("done", true);
+                ChecklistStore.toggleItem(app, clId, index, done);
+                resp = okJson("已更新");
+            } else if ("GET".equals(method) && path.equals("/api/state")) {
+                resp = stateJson();
+            } else {
+                code = 404;
+                resp = errJson("接口不存在。可用接口：GET /api/ping、GET /api/doc、GET|POST /api/templates、"
+                        + "PUT|DELETE /api/templates/{id}、GET|POST /api/reminders、"
+                        + "PUT|DELETE /api/reminders/{id}、GET /api/checklists?date=yyyyMMdd、"
+                        + "POST /api/checklists、POST /api/checklists/{id}/toggle、GET /api/state");
+            }
+            write(out, code, resp);
+        } catch (Exception e) {
+            write(out, 500, errJson("服务器错误：" + e.getMessage()));
+        }
+    }
+
+    private static boolean isPrivateOrLoopback(String ip) {
+        if ("127.0.0.1".equals(ip) || "::1".equals(ip)) return true;
+        if (ip.startsWith("10.") || ip.startsWith("192.168.")) return true;
+        if (ip.startsWith("172.")) {
+            String[] seg = ip.split("\\.");
+            try {
+                int second = Integer.parseInt(seg[1]);
+                return second >= 16 && second <= 31;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static Map<String, String> parseQuery(String rawPath) {
+        Map<String, String> out = new ConcurrentHashMap<>();
+        String qs = rawPath.contains("?") ? rawPath.substring(rawPath.indexOf('?') + 1) : "";
+        for (String kv : qs.split("&")) {
+            String[] pair = kv.split("=", 2);
+            if (pair.length == 2) {
+                try { out.put(pair[0], URLDecoder.decode(pair[1], "UTF-8")); }
+                catch (Exception e) { }
+            }
+        }
+        return out;
+    }
+
+    // ---------------- 业务 ----------------
+
+    private String pingJson() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("ok", true);
+            o.put("app", "事不忘");
+            o.put("version", "接口版");
+        } catch (Exception e) { }
+        return wrap(o);
+    }
+
+    private String docJson() {
+        JSONObject o = new JSONObject();
+        try {
+            JSONArray arr = new JSONArray();
+            arr.put("GET /api/ping —— 连通性自检");
+            arr.put("GET /api/doc —— 本说明");
+            arr.put("GET /api/templates —— 全部模板（名称/事项/自动生成）");
+            arr.put("POST /api/templates —— 新建模板（JSON：name、items[](事项名称)、genWeekday(2=星期一..7=星期六,1=星期日)；自动生成强制开启）");
+            arr.put("PUT /api/templates/{id} —— 更新模板");
+            arr.put("DELETE /api/templates/{id} —— 删除模板（连带清单、提醒与日历事件）");
+            arr.put("GET|POST /api/reminders —— 全部/新建提醒");
+            arr.put("PUT|DELETE /api/reminders/{id} —— 更新/删除提醒");
+            arr.put("GET /api/checklists?date=yyyyMMdd —— 某日清单（缺省=今天）");
+            arr.put("POST /api/checklists —— 生成清单（JSON：templateId、date(yyyyMMdd，缺省=今天)）");
+            arr.put("POST /api/checklists/{id}/toggle —— 勾选事项（JSON：index、done；会自动同步系统日程描述）");
+            arr.put("GET /api/state —— 今日概览");
+            o.put("endpoints", arr);
+            o.put("reminders格式", "type(0=周循环,1=月循环)、weekMode(0=每日,1=指定星期,2=法定休息日,3=工作日)、"
+                    + "weekdays(bit0=星期一..bit6=星期日)、monthMode(0=每月1日,1=每月15日,2=每月最后一日)、"
+                    + "holidayMode(0=不限制,1=法定休息日不提醒,2=仅法定休息日提醒)、"
+                    + "times[](HH:mm,最多5个不重复)、templateId、important、enabled");
+            o.put("note", "任何增删改请求会让手机端进入「AI 操作中」锁定态（防并发写冲突），60 秒无请求自动解锁。");
+        } catch (Exception e) { }
+        return wrap(o);
+    }
+
+    private String templatesJson() {
+        JSONArray arr = new JSONArray();
+        for (TemplateStore.Template t : TemplateStore.load(app)) {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("id", t.id);
+                o.put("name", t.name);
+                JSONArray items = new JSONArray();
+                if (t.items != null) for (String s : t.items) items.put(s);
+                o.put("items", items);
+                o.put("autoGenerate", t.autoGenerate);
+                o.put("genWeekday", t.genWeekday);
+                arr.put(o);
+            } catch (Exception e) { }
+        }
+        return wrap(new JSONObject() {{
+            try { put("templates", arr); } catch (Exception e) { }
+        }});
+    }
+
+    /** 新建 / 更新模板；保存后重注册提醒（时间/周几/频率变了要重排） */
+    private String saveTemplate(byte[] body, boolean create) {
+        return saveTemplate(body, create, 0);
+    }
+
+    private String saveTemplate(byte[] body, boolean create, long id) {
+        try {
+            JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
+            TemplateStore.Template t = new TemplateStore.Template();
+            if (!create) t.id = id;
+            t.name = o.optString("name", "");
+            JSONArray items = o.optJSONArray("items");
+            t.items = new ArrayList<>();
+            if (items != null) for (int i = 0; i < items.length(); i++) t.items.add(items.getString(i));
+            t.autoGenerate = true; // 自动生成强制开启
+            t.genWeekday = o.optInt("genWeekday", 1);
+            TemplateStore.save(app, t);
+            ReminderScheduler.rescheduleTemplate(app, t.id);
+            if (t.autoGenerate) ChecklistGenerator.ensureTodayGenerated(app);
+            return okJson((create ? "已新建模板「" : "已更新模板「") + t.name + "」");
+        } catch (Exception e) {
+            return errJson("模板数据格式错误：" + e.getMessage());
+        }
+    }
+
+    private String remindersJson() {
+        JSONArray arr = new JSONArray();
+        for (ReminderStore.Reminder r : ReminderStore.load(app)) {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("id", r.id);
+                o.put("type", r.type);
+                o.put("weekMode", r.weekMode);
+                o.put("weekdays", r.weekdays);
+                o.put("monthMode", r.monthMode);
+                o.put("holidayMode", r.holidayMode);
+                o.put("templateId", r.templateId);
+                o.put("important", r.important);
+                o.put("enabled", r.enabled);
+                JSONArray ts = new JSONArray();
+                if (r.times != null) for (String t : r.times) ts.put(t);
+                o.put("times", ts);
+                arr.put(o);
+            } catch (Exception ignored) { }
+        }
+        return wrap(new JSONObject() {{
+            try { put("reminders", arr); } catch (Exception e) { }
+        }});
+    }
+
+    /** 新建 / 更新独立提醒；保存后自动同步闹钟与系统日程 */
+    private String saveReminder(byte[] body, boolean create, long id) {
+        try {
+            JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
+            ReminderStore.Reminder r = new ReminderStore.Reminder();
+            r.id = create ? 0 : id;
+            r.type = o.optInt("type", ReminderStore.TYPE_WEEK);
+            r.weekMode = o.optInt("weekMode", ReminderStore.WEEK_DAILY);
+            r.weekdays = o.optInt("weekdays", 0);
+            r.monthMode = o.optInt("monthMode", ReminderStore.MONTH_START);
+            r.holidayMode = o.optInt("holidayMode", ReminderStore.HOLIDAY_NONE);
+            r.templateId = o.optLong("templateId", 0);
+            r.important = o.optBoolean("important", true);
+            r.enabled = o.optBoolean("enabled", true);
+            JSONArray ts = o.optJSONArray("times");
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            if (ts != null) for (int i = 0; i < ts.length() && r.times.size() < 5; i++) {
+                String t = ts.getString(i);
+                if (t.matches("\\d{2}:\\d{2}") && seen.add(t)) r.times.add(t);
+            }
+            if ((r.weekMode == ReminderStore.WEEK_REST && r.holidayMode == ReminderStore.HOLIDAY_WORK)
+                    || (r.weekMode == ReminderStore.WEEK_WORK && r.holidayMode == ReminderStore.HOLIDAY_REST)) {
+                return errJson("重复日期与节假日设置冲突，请调整后再保存");
+            }
+            if (r.times.isEmpty()) return errJson("请至少填写一个提醒时间点（HH:mm）");
+            if (TemplateStore.get(app, r.templateId) == null) return errJson("模板不存在：" + r.templateId);
+            ReminderStore.Reminder old = ReminderStore.get(app, r.id);
+            if (old != null) r.calEventMap = old.calEventMap;
+            ReminderStore.save(app, r);
+            ReminderScheduler.syncReminder(app, r);
+            return okJson((create ? "已新建提醒（已同步日程）" : "已更新提醒（已同步日程）"));
+        } catch (Exception e) {
+            return errJson("提醒数据格式错误：" + e.getMessage());
+        }
+    }
+
+    private String checklistsJson(String date) {
+        String key = (date == null || date.isEmpty()) ? ChecklistStore.todayKey() : date;
+        JSONArray arr = new JSONArray();
+        for (ChecklistStore.Checklist cl : ChecklistStore.load(app)) {
+            if (!key.equals(cl.dateKey)) continue;
+            try {
+                JSONObject o = new JSONObject();
+                o.put("id", cl.id);
+                o.put("templateId", cl.templateId);
+                o.put("date", cl.dateKey);
+                JSONArray items = new JSONArray();
+                for (ChecklistStore.CheckItem it : cl.items) {
+                    JSONObject io = new JSONObject();
+                    io.put("name", it.name);
+                    io.put("done", it.done);
+                    items.put(io);
+                }
+                o.put("items", items);
+                o.put("doneCount", cl.doneCount());
+                o.put("total", cl.total());
+                arr.put(o);
+            } catch (Exception e) { }
+        }
+        return wrap(new JSONObject() {{
+            try { put("date", key); put("checklists", arr); } catch (Exception e) { }
+        }});
+    }
+
+    /** 为指定模板生成指定日期清单（快照） */
+    private String generateChecklist(byte[] body) {
+        try {
+            JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
+            long templateId = o.optLong("templateId", -1);
+            String date = o.optString("date", ChecklistStore.todayKey());
+            TemplateStore.Template t = TemplateStore.get(app, templateId);
+            if (t == null) return errJson("模板不存在：" + templateId);
+            ChecklistStore.addSnapshot(app, t, date);
+            return okJson("已生成 " + date + " 的清单（" + t.items.size() + " 项）");
+        } catch (Exception e) {
+            return errJson("清单数据格式错误：" + e.getMessage());
+        }
+    }
+
+    private String stateJson() {
+        JSONObject o = new JSONObject();
+        try {
+            JSONArray list = new JSONArray();
+            int total = 0, done = 0;
+            for (ChecklistStore.Checklist cl : ChecklistStore.today(app)) {
+                JSONObject one = new JSONObject();
+                one.put("id", cl.id);
+                one.put("templateId", cl.templateId);
+                one.put("done", cl.doneCount());
+                one.put("total", cl.total());
+                list.put(one);
+                total += cl.total();
+                done += cl.doneCount();
+            }
+            o.put("today", list);
+            o.put("done", done);
+            o.put("total", total);
+        } catch (Exception e) { }
+        return wrap(o);
+    }
+
+    // ---------------- 锁通知 ----------------
+
+    private static java.util.List<Runnable> lockListeners = new ArrayList<>();
+
+    public static void addLockListener(Runnable l) {
+        if (l != null && !lockListeners.contains(l)) lockListeners.add(l);
+    }
+
+    private void notifyLock(boolean locked) {
+        for (Runnable l : new ArrayList<>(lockListeners)) {
+            try { l.run(); } catch (Exception ignored) { }
+        }
+    }
+
+    // ---------------- HTTP ----------------
+
+    private static String wrap(JSONObject o) {
+        return "{\"ok\":true,\"data\":" + o.toString() + "}";
+    }
+
+    private static String okJson(String msg) {
+        try {
+            return "{\"ok\":true,\"message\":\"" + escape(msg) + "\"}";
+        } catch (Exception e) {
+            return "{\"ok\":true}";
+        }
+    }
+
+    private static String errJson(String msg) {
+        try {
+            return "{\"ok\":false,\"error\":\"" + escape(msg) + "\"}";
+        } catch (Exception e) {
+            return "{\"ok\":false}";
+        }
+    }
+
+    private static String escape(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            switch (c) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+                    else sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static void write(OutputStream out, int code, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        String head = "HTTP/1.1 " + code + " OK\r\n"
+                + "Content-Type: application/json; charset=utf-8\r\n"
+                + "Content-Length: " + bytes.length + "\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(head.getBytes(StandardCharsets.UTF_8));
+        out.write(bytes);
+        out.flush();
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="api_lock_text">接口版正在处理外部请求，为避免数据冲突已暂时锁定界面。停止请求 60 秒后自动解锁，也可点击下方按钮解除锁定。</string>
+    <string name="api_badge_running">● 接口运行中 %1$s:%2$d（点击查看或停止）</string>
+    <string name="api_badge_idle">接口服务 · 生成 AI 连接信息</string>
+    <string name="api_dialog_title">接口服务已开启 · 复制连接信息</string>
+    <string name="api_copy_all">复制全部信息</string>
+    <string name="api_copied">已复制</string>
+    <string name="api_regenerate_key">重新生成密钥</string>
+    <string name="api_key_regenerated">密钥已重新生成</string>
+    <string name="api_close_stop">关闭并停止服务</string>
+    <string name="api_guide">在同一局域网下，将以下连接信息提供给 AI 客户端，即可管理模板、清单与提醒。\n关闭本窗口将停止服务，当前密钥随即失效。\n\n接口地址：http://%1$s:%2$d\n请求头 X-Api-Key：%3$s\n\n可用接口：GET /api/doc 查看完整说明。</string>
+    <string name="api_lock_btn">解除锁定</string>
+    <string name="api_lock_title">AI 操作中</string>
+</resources>

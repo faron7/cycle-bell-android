@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 新建 / 编辑提醒（v0.04：含节假日设置） -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="40dp">
+
+        <TextView
+            android:id="@+id/tvPageTitle"
+            style="@style/TitleText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="20sp"
+            android:text="@string/reminder_new_title" />
+
+        <!-- 提醒类型 -->
+        <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:text="@string/section_reminder_type" />
+        <RadioGroup
+            android:id="@+id/rgType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+            <RadioButton android:id="@+id/rbWeek" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/type_week" android:checked="true" />
+            <RadioButton android:id="@+id/rbMonth" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="24dp" android:text="@string/type_month" />
+        </RadioGroup>
+
+        <!-- 周循环 -->
+        <LinearLayout
+            android:id="@+id/llWeek"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="16dp">
+
+            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/section_week_date" />
+            <RadioGroup
+                android:id="@+id/rgWeekMode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+                <RadioButton android:id="@+id/rbDaily" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/week_daily" android:checked="true" />
+                <RadioButton android:id="@+id/rbSelected" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/week_selected" />
+                <RadioButton android:id="@+id/rbRest" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/week_rest" />
+                <RadioButton android:id="@+id/rbWork" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/week_work" />
+            </RadioGroup>
+
+            <LinearLayout
+                android:id="@+id/llWeekdays"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:background="@drawable/bg_badge"
+                android:padding="12dp"
+                android:layout_marginTop="8dp">
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <CheckBox android:id="@+id/cbMon" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_mon" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbTue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_tue" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbWed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_wed" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbThu" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_thu" android:textSize="13sp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <CheckBox android:id="@+id/cbFri" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_fri" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbSat" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sat" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbSun" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sun" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 月循环 -->
+        <LinearLayout
+            android:id="@+id/llMonth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:layout_marginTop="16dp">
+
+            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/section_month_date" />
+            <RadioGroup
+                android:id="@+id/rgMonthMode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+                <RadioButton android:id="@+id/rbMonthStart" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/month_start" android:checked="true" />
+                <RadioButton android:id="@+id/rbMonthMid" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/month_mid" />
+                <RadioButton android:id="@+id/rbMonthEnd" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/month_end" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- 节假日设置 -->
+        <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:text="@string/section_holiday" />
+        <RadioGroup
+            android:id="@+id/rgHoliday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp">
+            <RadioButton android:id="@+id/rbHolidayNone" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/holiday_none" android:checked="true" />
+            <RadioButton android:id="@+id/rbHolidayWork" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/holiday_skip_rest" />
+            <RadioButton android:id="@+id/rbHolidayRest" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/holiday_only_rest" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/tvHolidayBuiltinHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_sub"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnManageHolidays"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:text="@string/btn_manage_holidays" />
+
+        <!-- 提醒时间 -->
+        <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:text="@string/section_reminder_time" />
+
+        <LinearLayout
+            android:id="@+id/timeRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/btn_add_time" />
+
+        <!-- 选择模板 -->
+        <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:text="@string/section_select_template" />
+        <Spinner
+            android:id="@+id/spTemplate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <!-- 重要提醒 -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            xmlns:app="http://schemas.android.com/apk/res-auto"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="2dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchImportant"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/switch_important"
+                    android:checked="true" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchEnabled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/switch_enabled"
+                    android:checked="true" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 底部操作：保存 + 新建「重置」/ 编辑「删除」 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="28dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/btn_save_reminder" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="@string/btn_reset"
+                style="@style/Widget.Material3.Button.OutlinedButton" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDelete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="@string/btn_delete"
+                android:visibility="gone"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:textColor="@color/danger" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

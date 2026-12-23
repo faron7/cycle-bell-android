@@ -1,0 +1,10 @@
+// 事不忘 · 顶层构建文件
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
+
+// 版本号只在这里改一次
+ext {
+    appVersionCode = 4
+    appVersionName = '0.04'
+}

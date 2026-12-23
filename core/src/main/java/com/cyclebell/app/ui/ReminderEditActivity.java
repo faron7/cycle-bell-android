@@ -1,0 +1,310 @@
+package com.cyclebell.app.ui;
+
+import android.app.AlertDialog;
+import android.app.TimePickerDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.RadioGroup;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.cyclebell.app.R;
+import com.cyclebell.app.data.HolidayUtil;
+import com.cyclebell.app.data.ReminderStore;
+import com.cyclebell.app.data.TemplateStore;
+import com.cyclebell.app.scheduler.ReminderScheduler;
+import com.cyclebell.app.spi.ApiBridges;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 新建 / 编辑提醒（v0.04）：
+ * 提醒类型（周循环/月循环）+ 重复日期 + 节假日设置 + 最多 5 个不重复时间点（24 小时制）
+ * + 选择模板 + 重要提醒。保存后自动同步系统日程与本地闹钟；编辑/删除同样同步。
+ */
+public class ReminderEditActivity extends AppCompatActivity {
+
+    public static final String EXTRA_ID = "reminder_id";
+    public static final String EXTRA_TEMPLATE_ID = "template_id_preselect";
+
+    private long editingId = -1;
+    private boolean isNew = true;
+    private final List<TemplateStore.Template> templates = new ArrayList<>();
+    private final List<String> times = new ArrayList<>();
+    private final CheckBox[] weekBoxes = new CheckBox[7];
+
+    private RadioGroup rgType, rgWeekMode, rgMonthMode, rgHoliday;
+    private LinearLayout llWeek, llMonth, llWeekdays, timeRows;
+    private Spinner spTemplate;
+    private MaterialSwitch switchImportant, switchEnabled;
+    private TextView tvPageTitle;
+    private Button btnReset, btnDelete;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_reminder_edit);
+
+        templates.addAll(TemplateStore.load(this));
+        editingId = getIntent().getLongExtra(EXTRA_ID, -1);
+        ReminderStore.Reminder existing = editingId > 0 ? ReminderStore.get(this, editingId) : null;
+        isNew = (existing == null);
+        if (existing == null) existing = new ReminderStore.Reminder();
+
+        rgType = findViewById(R.id.rgType);
+        rgWeekMode = findViewById(R.id.rgWeekMode);
+        rgMonthMode = findViewById(R.id.rgMonthMode);
+        rgHoliday = findViewById(R.id.rgHoliday);
+        llWeek = findViewById(R.id.llWeek);
+        llMonth = findViewById(R.id.llMonth);
+        llWeekdays = findViewById(R.id.llWeekdays);
+        timeRows = findViewById(R.id.timeRows);
+        spTemplate = findViewById(R.id.spTemplate);
+        switchImportant = findViewById(R.id.switchImportant);
+        switchEnabled = findViewById(R.id.switchEnabled);
+        tvPageTitle = findViewById(R.id.tvPageTitle);
+        btnReset = findViewById(R.id.btnReset);
+        btnDelete = findViewById(R.id.btnDelete);
+
+        int[] cbIds = {R.id.cbMon, R.id.cbTue, R.id.cbWed, R.id.cbThu, R.id.cbFri, R.id.cbSat, R.id.cbSun};
+        for (int i = 0; i < 7; i++) weekBoxes[i] = findViewById(cbIds[i]);
+
+        // 新建页右下角「重置」，编辑页右下角「删除」（照日历闹钟口径）
+        tvPageTitle.setText(isNew ? R.string.reminder_new_title : R.string.reminder_edit_title);
+        btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
+        btnDelete.setVisibility(isNew ? View.GONE : View.VISIBLE);
+
+        ((TextView) findViewById(R.id.tvHolidayBuiltinHint)).setText(
+                getString(R.string.holiday_builtin_hint, 2025, HolidayUtil.builtinUntilYear()));
+
+        // 模板下拉
+        List<String> names = new ArrayList<>();
+        for (TemplateStore.Template t : templates) {
+            names.add(t.name.isEmpty() ? getString(R.string.unnamed_template) : t.name);
+        }
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, names);
+        spTemplate.setAdapter(adapter);
+
+        // 回填
+        rgType.check(existing.type == ReminderStore.TYPE_MONTH ? R.id.rbMonth : R.id.rbWeek);
+        int wm = existing.weekMode;
+        rgWeekMode.check(wm == ReminderStore.WEEK_SELECTED ? R.id.rbSelected
+                : wm == ReminderStore.WEEK_REST ? R.id.rbRest
+                : wm == ReminderStore.WEEK_WORK ? R.id.rbWork : R.id.rbDaily);
+        int mm = existing.monthMode;
+        rgMonthMode.check(mm == ReminderStore.MONTH_MID ? R.id.rbMonthMid
+                : mm == ReminderStore.MONTH_END ? R.id.rbMonthEnd : R.id.rbMonthStart);
+        int hm = existing.holidayMode;
+        rgHoliday.check(hm == ReminderStore.HOLIDAY_WORK ? R.id.rbHolidayWork
+                : hm == ReminderStore.HOLIDAY_REST ? R.id.rbHolidayRest : R.id.rbHolidayNone);
+        for (int i = 0; i < 7; i++) weekBoxes[i].setChecked((existing.weekdays & (1 << i)) != 0);
+        switchImportant.setChecked(existing.important);
+        switchEnabled.setChecked(existing.enabled);
+        for (String t : existing.times) addTimeRow(t, false);
+
+        long preselect = getIntent().getLongExtra(EXTRA_TEMPLATE_ID, -1);
+        long targetTemplate = existing.templateId > 0 ? existing.templateId : preselect;
+        for (int i = 0; i < templates.size(); i++) {
+            if (templates.get(i).id == targetTemplate) { spTemplate.setSelection(i); break; }
+        }
+
+        rgType.setOnCheckedChangeListener((g, id) -> syncTypeVisibility());
+        rgWeekMode.setOnCheckedChangeListener((g, id) -> syncWeekModeVisibility());
+        syncTypeVisibility();
+        syncWeekModeVisibility();
+
+        findViewById(R.id.btnManageHolidays).setOnClickListener(v ->
+                startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.btnAddTime).setOnClickListener(v -> pickTime(-1));
+        findViewById(R.id.btnSave).setOnClickListener(v -> save());
+        btnReset.setOnClickListener(v -> confirmReset());
+        btnDelete.setOnClickListener(v -> confirmDelete());
+    }
+
+    private void syncTypeVisibility() {
+        boolean month = rgType.getCheckedRadioButtonId() == R.id.rbMonth;
+        llWeek.setVisibility(month ? View.GONE : View.VISIBLE);
+        llMonth.setVisibility(month ? View.VISIBLE : View.GONE);
+    }
+
+    private void syncWeekModeVisibility() {
+        llWeekdays.setVisibility(rgWeekMode.getCheckedRadioButtonId() == R.id.rbSelected
+                ? View.VISIBLE : View.GONE);
+    }
+
+    /** 添加或编辑一个时间点（-1=新增）；24 小时制，最多 5 个不重复 */
+    private void pickTime(final int editIdx) {
+        int defH = 8, defM = 0;
+        if (editIdx >= 0 && editIdx < times.size()) {
+            String[] p = times.get(editIdx).split(":");
+            try { defH = Integer.parseInt(p[0]); defM = Integer.parseInt(p[1]); } catch (Exception ignored) { }
+        }
+        new TimePickerDialog(this, (view, hour, minute) -> {
+            String value = String.format("%02d:%02d", hour, minute);
+            if (editIdx >= 0) {
+                if (!times.get(editIdx).equals(value) && times.contains(value)) {
+                    Toast.makeText(this, R.string.err_dup_time_pick, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                times.set(editIdx, value);
+                renderTimeRows();
+            } else {
+                addTimeRow(value, true);
+            }
+        }, defH, defM, true).show();   // true = 24 小时制
+    }
+
+    private void addTimeRow(String hhmm, boolean warn) {
+        if (times.size() >= 5) {
+            if (warn) Toast.makeText(this, R.string.err_too_many_times, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (times.contains(hhmm)) {
+            if (warn) Toast.makeText(this, getString(R.string.err_dup_time, hhmm), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        times.add(hhmm);
+        renderTimeRows();
+    }
+
+    private void renderTimeRows() {
+        timeRows.removeAllViews();
+        Collections.sort(times);
+        for (int i = 0; i < times.size(); i++) {
+            final int idx = i;
+            View row = getLayoutInflater().inflate(R.layout.item_time_picker_row, timeRows, false);
+            TextView tv = row.findViewById(R.id.tvRowTime);
+            tv.setText(times.get(idx));
+            row.setOnClickListener(v -> pickTime(idx));
+            ImageButton del = row.findViewById(R.id.btnRowRemove);
+            del.setOnClickListener(v -> {
+                times.remove(idx);
+                renderTimeRows();
+            });
+            timeRows.addView(row);
+        }
+    }
+
+    private void save() {
+        if (templates.isEmpty()) {
+            Toast.makeText(this, R.string.err_no_template, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (times.isEmpty()) {
+            Toast.makeText(this, R.string.err_no_time, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (times.size() > 5) {
+            Toast.makeText(this, R.string.err_too_many_times, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Set<String> unique = new HashSet<>(times);
+        if (unique.size() != times.size()) {
+            Toast.makeText(this, R.string.err_dup_time_pick, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        ReminderStore.Reminder r = new ReminderStore.Reminder();
+        r.id = editingId;
+        r.type = (rgType.getCheckedRadioButtonId() == R.id.rbMonth)
+                ? ReminderStore.TYPE_MONTH : ReminderStore.TYPE_WEEK;
+        int wmId = rgWeekMode.getCheckedRadioButtonId();
+        r.weekMode = wmId == R.id.rbSelected ? ReminderStore.WEEK_SELECTED
+                : wmId == R.id.rbRest ? ReminderStore.WEEK_REST
+                : wmId == R.id.rbWork ? ReminderStore.WEEK_WORK : ReminderStore.WEEK_DAILY;
+        int mmId = rgMonthMode.getCheckedRadioButtonId();
+        r.monthMode = mmId == R.id.rbMonthMid ? ReminderStore.MONTH_MID
+                : mmId == R.id.rbMonthEnd ? ReminderStore.MONTH_END : ReminderStore.MONTH_START;
+        int hmId = rgHoliday.getCheckedRadioButtonId();
+        r.holidayMode = hmId == R.id.rbHolidayWork ? ReminderStore.HOLIDAY_WORK
+                : hmId == R.id.rbHolidayRest ? ReminderStore.HOLIDAY_REST : ReminderStore.HOLIDAY_NONE;
+        int mask = 0;
+        for (int i = 0; i < 7; i++) if (weekBoxes[i].isChecked()) mask |= (1 << i);
+        if (r.type == ReminderStore.TYPE_WEEK && r.weekMode == ReminderStore.WEEK_SELECTED && mask == 0) {
+            Toast.makeText(this, R.string.err_weekdays_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 重复日期与节假日设置互相矛盾时给出明确提示
+        if ((r.weekMode == ReminderStore.WEEK_REST && r.holidayMode == ReminderStore.HOLIDAY_WORK)
+                || (r.weekMode == ReminderStore.WEEK_WORK && r.holidayMode == ReminderStore.HOLIDAY_REST)) {
+            Toast.makeText(this, R.string.err_holiday_conflict, Toast.LENGTH_LONG).show();
+            return;
+        }
+        r.weekdays = mask;
+        r.times = new ArrayList<>(times);
+        Collections.sort(r.times);
+        int pos = spTemplate.getSelectedItemPosition();
+        if (pos < 0 || pos >= templates.size()) {
+            Toast.makeText(this, R.string.err_select_template, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        r.templateId = templates.get(pos).id;
+        r.important = switchImportant.isChecked();
+        r.enabled = switchEnabled.isChecked();
+        // 保留已有日历事件映射，由 syncReminder 决定先删旧再写新
+        ReminderStore.Reminder old = ReminderStore.get(this, r.id);
+        if (old != null) r.calEventMap = old.calEventMap;
+
+        ReminderStore.save(this, r);
+        ReminderScheduler.syncReminder(this, r);
+        Toast.makeText(this, R.string.saved_and_synced, Toast.LENGTH_SHORT).show();
+        setResult(RESULT_OK);
+        finish();
+    }
+
+    private void confirmReset() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_reset_title)
+                .setMessage(R.string.confirm_reset_reminder_msg)
+                .setPositiveButton(R.string.btn_reset, (d, w) -> {
+                    rgType.check(R.id.rbWeek);
+                    rgWeekMode.check(R.id.rbDaily);
+                    rgMonthMode.check(R.id.rbMonthStart);
+                    rgHoliday.check(R.id.rbHolidayNone);
+                    for (CheckBox cb : weekBoxes) cb.setChecked(false);
+                    times.clear();
+                    renderTimeRows();
+                    switchImportant.setChecked(true);
+                    switchEnabled.setChecked(true);
+                    syncTypeVisibility();
+                    syncWeekModeVisibility();
+                    Toast.makeText(this, R.string.reset_success, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void confirmDelete() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_delete_reminder_title)
+                .setMessage(R.string.confirm_delete_reminder_msg)
+                .setPositiveButton(R.string.btn_delete, (d, w) -> {
+                    ReminderScheduler.removeReminder(this, editingId);
+                    setResult(RESULT_OK);
+                    finish();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (ApiBridges.get() != null && ApiBridges.get().blockBack(this)) return;
+        super.onBackPressed();
+    }
+}

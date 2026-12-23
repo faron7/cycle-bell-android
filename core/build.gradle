@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.library'
+}
+
+// ============================================================
+//  :core —— 事不忘的全部逻辑与界面（两个版本共用）。
+//  本地版（app-local）没有、也不该有的东西（网络、接口服务）
+//  一律放在 :app-ai 里，通过 com.cyclebell.app.spi.ApiBridge 反向注册。
+// ============================================================
+android {
+    namespace 'com.cyclebell.app'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    api 'androidx.appcompat:appcompat:1.7.0'
+    api 'androidx.core:core:1.13.1'
+    api 'androidx.recyclerview:recyclerview:1.3.2'
+    api 'com.google.android.material:material:1.12.0'
+}

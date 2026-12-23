@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  事不忘：待办清单模板 + 定时提醒 + 全屏提醒 + 系统日历联动
+  权限只覆盖功能真正用到的：
+  - 日历联动（写系统日历，APP 被杀也响）
+  - 精确闹钟（Android 12+ 需用户在系统里授权）
+  - 通知（Android 13+ 需运行时授权）
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 电池优化白名单（国产 ROM / 鸿蒙保活关键） -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.CycleBell">
+
+        <!-- 主界面：今日清单 -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 模板管理 -->
+        <activity
+            android:name=".ui.TemplateListActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 模板编辑（新建/编辑通用） -->
+        <activity
+            android:name=".ui.TemplateEditActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 提醒管理 -->
+        <activity
+            android:name=".ui.ReminderListActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 提醒新建 / 编辑 -->
+        <activity
+            android:name=".ui.ReminderEditActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 节假日设置 -->
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- 全屏提醒页：锁屏可见、点亮屏幕 -->
+        <activity
+            android:name=".ui.RingActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.RingScreen" />
+
+        <!-- 到点触发：拉起响铃服务 + 全屏页 -->
+        <receiver
+            android:name=".receiver.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- 每天 0 点自动生成当日清单 -->
+        <receiver
+            android:name=".receiver.GenerateReceiver"
+            android:exported="false" />
+
+        <!-- 开机 / 时间变化 / 装新包：重注册全部提醒 + 补生成当日清单 -->
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 响铃前台服务：通知 + 铃声 + 振动 -->
+        <service
+            android:name=".service.RingService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="alarm" />
+        </service>
+    </application>
+</manifest>

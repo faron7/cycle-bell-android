@@ -1,0 +1,30 @@
+# 构建产物与本机配置
+build/
+.gradle/
+.idea/
+*.apk
+*.aab
+dist/
+local.properties
+local.bat
+*.jks
+*.keystore
+keystore.properties
+keys/
+.env
+
+# 工作记忆与内部文档（绝不入库）
+.workbuddy/
+*.log
+*.bak*
+_bak_*/
+_sync_via_api.py
+release_state.json
+GitHub同步规则.md
+开发约定.md
+GitHub操作记录-*.md
+
+# 原始截图（未打码；成品放 screenshots/）
+PIC/
+*截图原始/
+Screenshot_*.png

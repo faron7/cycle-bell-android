@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  基础版（app-local）：全部功能都在手机本地完成，刻意不声明 INTERNET 权限——
+  装完在系统的权限页面里也看不到「网络」这一项。
+  界面、后台服务、接收器都在 :core 里声明，这里只指定自己的 Application 类。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:name="com.cyclebell.app.App" />
+
+</manifest>

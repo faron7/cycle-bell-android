@@ -1,0 +1,30 @@
+// ============================================================
+//  签名材料读取（两个 app 模块共用）
+//  顺序：根目录 keystore.properties（本机，已 gitignore）→ 环境变量 → 都没有则返回 null
+//  环境变量名：BELL_STANDARD_STOREFILE / BELL_STANDARD_STOREPASSWORD / …
+//  返回 null 时模块退回 debug 签名：能装机自测，但不能覆盖已发布的正式包。
+// ============================================================
+ext.readSigning = { String prefix ->
+    def props = new Properties()
+    def propsFile = rootProject.file('keystore.properties')
+    if (propsFile.exists()) propsFile.withInputStream { props.load(it) }
+
+    def read = { String key ->
+        def v = props.getProperty(prefix + '.' + key)
+        if (v == null) v = System.getenv('BELL_' + prefix.toUpperCase() + '_' + key.toUpperCase())
+        return (v == null || v.trim().isEmpty()) ? null : v.trim()
+    }
+
+    def store = read('storeFile')
+    if (store == null) return null
+    def storeFile = rootProject.file(store)
+    if (!storeFile.exists()) return null
+    def storePass = read('storePassword')
+    def alias = read('keyAlias')
+    if (storePass == null || alias == null) return null
+
+    return [file      : storeFile,
+            storePassword: storePass,
+            keyAlias  : alias,
+            keyPassword: read('keyPassword') ?: storePass]
+}
