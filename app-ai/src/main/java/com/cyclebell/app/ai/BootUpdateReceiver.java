@@ -11,22 +11,14 @@ import android.content.Intent;
  */
 public class BootUpdateReceiver extends BroadcastReceiver {
 
-    private static long lastBootCheck = 0;
-
     @Override
     public void onReceive(Context c, Intent intent) {
-        long now = android.os.SystemClock.elapsedRealtime();
-        if (now - lastBootCheck < 60_000L) return;   // 同一开机周期内只查一次
-        lastBootCheck = now;
-
         AiUpdateBridge bridge = new AiUpdateBridge(c);
-        bridge.checkForUpdate(() -> {
-            String current = com.cyclebell.app.BuildConfigWrapper.versionName(c);
-            if (bridge.hasUpdate()) {
-                new NotificationHelper(c)
-                        .showUpdateFound(c.getString(com.cyclebell.app.R.string.update_found_title,
-                                bridge.latestVersion()));
-            }
-        });
+        String newVer = bridge.checkOnBoot();
+        if (newVer != null) {
+            new NotificationHelper(c)
+                    .showUpdateFound(c.getString(com.cyclebell.app.R.string.update_found_title,
+                            newVer));
+        }
     }
 }

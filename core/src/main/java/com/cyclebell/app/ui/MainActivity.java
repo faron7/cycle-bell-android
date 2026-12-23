@@ -125,7 +125,7 @@ public class MainActivity extends AppCompatActivity {
 
         box.findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> {
             UpdateBridge ub = ApiBridges.getUpdate();
-            if (ub != null) ub.showUpdateDialog(this);
+            if (ub != null) ub.check(this, false);
             else openUrl(PROJECT_URL + "/releases");
         });
 
