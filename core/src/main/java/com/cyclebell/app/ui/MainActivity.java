@@ -72,13 +72,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // 接口版入口：core 只负责显示/隐藏，接线交给 app-ai 的桥（基础版 get()=null → 隐藏）
-        Button btnApi = findViewById(R.id.btnApi);
-        View badge = findViewById(R.id.tvApiBadge);
+        View btnApi = findViewById(R.id.btnApi);
         if (ApiBridges.get() != null) {
             btnApi.setVisibility(View.VISIBLE);
-            badge.setVisibility(View.VISIBLE);
-            ApiBridges.get().bindEntry(this, btnApi, badge, this::refresh);
-            btnApi.setOnClickListener(v -> ApiBridges.get().onApiButtonClicked());
+            ApiBridges.get().bindEntry(this, btnApi, this::refresh);
         }
     }
 

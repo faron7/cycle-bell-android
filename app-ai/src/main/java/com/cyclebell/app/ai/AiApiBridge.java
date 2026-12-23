@@ -8,7 +8,6 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -61,16 +60,14 @@ public class AiApiBridge implements ApiBridge {
     }
 
     @Override
-    public void bindEntry(Activity hostActivity, Button button, View badge, Runnable onDataChanged) {
+    public void bindEntry(Activity hostActivity, View button, Runnable onDataChanged) {
         this.host = hostActivity;
         this.onDataChanged = onDataChanged;
         if (!listening) {
             ApiServer.addLockListener(this::onLockChanged);
             listening = true;
         }
-        button.setText(server.port() > 0
-                ? hostActivity.getString(R.string.api_badge_running, ApiServer.lanIp(app), server.port())
-                : hostActivity.getString(R.string.api_badge_idle));
+        button.setOnClickListener(v -> showCredentials());
     }
 
     @Override
@@ -108,6 +105,7 @@ public class AiApiBridge implements ApiBridge {
         dismissDialog();
 
         server.start();
+        creds.generateKey();   // 打开弹窗时生成新密钥（旧密钥作废）
         final TextView tv = new TextView(host);
         tv.setText(buildCredentialsText());
         tv.setTextIsSelectable(true);
@@ -157,7 +155,7 @@ public class AiApiBridge implements ApiBridge {
     }
 
     private String buildCredentialsText() {
-        String key = creds.generateKey();
+        String key = creds.currentKey();   // 只读，不生成——生成由调用方控制
         String ip = ApiServer.lanIp(app);
         int port = server.port();
         return app.getString(R.string.api_guide, ip, port, key);

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 接口入口图标：圆角方块 + AI 字样（简化几何） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 圆角方块背景 -->
+    <path
+        android:fillColor="#3D5A80"
+        android:pathData="M4,4h16a2,2 0 0,1 2,2v12a2,2 0 0,1 -2,2H4a2,2 0 0,1 -2,-2V6a2,2 0 0,1 2,-2z" />
+    <!-- A 字左半 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M6.5,17 L9.5,17 L8.5,14 L7,14 Z" />
+    <!-- A 字右半 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M14.5,17 L17.5,17 L16,14 L14.5,14 Z" />
+    <!-- A 字横杠 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M7.8,15.5 L16.2,15.5 L16.2,16.5 L7.8,16.5 Z" />
+    <!-- I 字竖线 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M11.5,8 L12.5,8 L12.5,17 L11.5,17 Z" />
+</vector>

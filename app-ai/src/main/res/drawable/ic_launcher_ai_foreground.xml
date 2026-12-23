@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 版图标前景：清单纸 + 大对勾 + 右上角 AI 角标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 清单纸 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,26h40a4,4 0 0,1 4,4v48a4,4 0 0,1 -4,4h-40a4,4 0 0,1 -4,-4v-48a4,4 0 0,1 4,-4z" />
+    <!-- 清单上的三行 -->
+    <path android:fillColor="#98C1D9" android:pathData="M40,40h32v4h-32z" />
+    <path android:fillColor="#98C1D9" android:pathData="M40,52h32v4h-32z" />
+    <!-- 大对勾 -->
+    <path
+        android:fillColor="#7FB069"
+        android:strokeColor="#7FB069"
+        android:pathData="M42,62 L50,71 L66,52"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" />
+    <!-- 右上角 AI 角标：圆角方块 -->
+    <path
+        android:fillColor="#3D5A80"
+        android:pathData="M60,12h30a4,4 0 0,1 4,4v20a4,4 0 0,1 -4,4h-30a4,4 0 0,1 -4,-4V16a4,4 0 0,1 4,-4z" />
+    <!-- A 字：两条斜线 + 横杠 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M64,22 L70,22 L67,28 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M68,22 L74,22 L71,28 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65.5,25 L68.5,25 L68.5,26.5 L65.5,26.5 Z" />
+    <!-- I 字：竖线 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M76,22 L78,22 L78,28 L76,28 Z" />
+</vector>

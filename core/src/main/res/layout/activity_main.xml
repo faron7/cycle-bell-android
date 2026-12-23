@@ -29,6 +29,16 @@
                 android:textColor="@color/text_sub"
                 android:textSize="14sp" />
 
+            <!-- 接口版入口（基础版隐藏）：AI 图标按钮 -->
+            <ImageButton
+                android:id="@+id/btnApi"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/btn_api_service"
+                android:src="@drawable/ic_api"
+                android:visibility="gone" />
+
             <!-- 右上角「关于」：版本信息、项目主页、检查更新、开源许可 -->
             <ImageButton
                 android:id="@+id/btnAbout"
@@ -47,29 +57,6 @@
             android:textSize="22sp"
             android:textStyle="bold"
             android:layout_marginTop="4dp" />
-
-        <!-- 接口版标识（基础版隐藏） -->
-        <TextView
-            android:id="@+id/tvApiBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:text="@string/api_badge"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnApi"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:text="@string/btn_api_service"
-            android:visibility="gone" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

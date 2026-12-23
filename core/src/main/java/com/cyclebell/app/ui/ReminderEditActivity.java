@@ -19,7 +19,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.cyclebell.app.R;
-import com.cyclebell.app.data.HolidayUtil;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.scheduler.ReminderScheduler;
@@ -47,7 +46,7 @@ public class ReminderEditActivity extends AppCompatActivity {
     private final List<String> times = new ArrayList<>();
     private final CheckBox[] weekBoxes = new CheckBox[7];
 
-    private RadioGroup rgType, rgWeekMode, rgMonthMode, rgHoliday;
+    private RadioGroup rgType, rgWeekMode, rgMonthMode;
     private LinearLayout llWeek, llMonth, llWeekdays, timeRows;
     private Spinner spTemplate;
     private MaterialSwitch switchImportant, switchEnabled;
@@ -68,7 +67,6 @@ public class ReminderEditActivity extends AppCompatActivity {
         rgType = findViewById(R.id.rgType);
         rgWeekMode = findViewById(R.id.rgWeekMode);
         rgMonthMode = findViewById(R.id.rgMonthMode);
-        rgHoliday = findViewById(R.id.rgHoliday);
         llWeek = findViewById(R.id.llWeek);
         llMonth = findViewById(R.id.llMonth);
         llWeekdays = findViewById(R.id.llWeekdays);
@@ -88,9 +86,6 @@ public class ReminderEditActivity extends AppCompatActivity {
         btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
         btnDelete.setVisibility(isNew ? View.GONE : View.VISIBLE);
 
-        ((TextView) findViewById(R.id.tvHolidayBuiltinHint)).setText(
-                getString(R.string.holiday_builtin_hint, 2025, HolidayUtil.builtinUntilYear()));
-
         // 模板下拉
         List<String> names = new ArrayList<>();
         for (TemplateStore.Template t : templates) {
@@ -109,9 +104,6 @@ public class ReminderEditActivity extends AppCompatActivity {
         int mm = existing.monthMode;
         rgMonthMode.check(mm == ReminderStore.MONTH_MID ? R.id.rbMonthMid
                 : mm == ReminderStore.MONTH_END ? R.id.rbMonthEnd : R.id.rbMonthStart);
-        int hm = existing.holidayMode;
-        rgHoliday.check(hm == ReminderStore.HOLIDAY_WORK ? R.id.rbHolidayWork
-                : hm == ReminderStore.HOLIDAY_REST ? R.id.rbHolidayRest : R.id.rbHolidayNone);
         for (int i = 0; i < 7; i++) weekBoxes[i].setChecked((existing.weekdays & (1 << i)) != 0);
         switchImportant.setChecked(existing.important);
         switchEnabled.setChecked(existing.enabled);
@@ -128,8 +120,6 @@ public class ReminderEditActivity extends AppCompatActivity {
         syncTypeVisibility();
         syncWeekModeVisibility();
 
-        findViewById(R.id.btnManageHolidays).setOnClickListener(v ->
-                startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.btnAddTime).setOnClickListener(v -> pickTime(-1));
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
         btnReset.setOnClickListener(v -> confirmReset());
@@ -230,19 +220,11 @@ public class ReminderEditActivity extends AppCompatActivity {
         int mmId = rgMonthMode.getCheckedRadioButtonId();
         r.monthMode = mmId == R.id.rbMonthMid ? ReminderStore.MONTH_MID
                 : mmId == R.id.rbMonthEnd ? ReminderStore.MONTH_END : ReminderStore.MONTH_START;
-        int hmId = rgHoliday.getCheckedRadioButtonId();
-        r.holidayMode = hmId == R.id.rbHolidayWork ? ReminderStore.HOLIDAY_WORK
-                : hmId == R.id.rbHolidayRest ? ReminderStore.HOLIDAY_REST : ReminderStore.HOLIDAY_NONE;
+        r.holidayMode = ReminderStore.HOLIDAY_NONE;   // 节假日设置已移除，法定休息日/工作日由重复日期选项控制
         int mask = 0;
         for (int i = 0; i < 7; i++) if (weekBoxes[i].isChecked()) mask |= (1 << i);
         if (r.type == ReminderStore.TYPE_WEEK && r.weekMode == ReminderStore.WEEK_SELECTED && mask == 0) {
             Toast.makeText(this, R.string.err_weekdays_empty, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // 重复日期与节假日设置互相矛盾时给出明确提示
-        if ((r.weekMode == ReminderStore.WEEK_REST && r.holidayMode == ReminderStore.HOLIDAY_WORK)
-                || (r.weekMode == ReminderStore.WEEK_WORK && r.holidayMode == ReminderStore.HOLIDAY_REST)) {
-            Toast.makeText(this, R.string.err_holiday_conflict, Toast.LENGTH_LONG).show();
             return;
         }
         r.weekdays = mask;
@@ -275,7 +257,6 @@ public class ReminderEditActivity extends AppCompatActivity {
                     rgType.check(R.id.rbWeek);
                     rgWeekMode.check(R.id.rbDaily);
                     rgMonthMode.check(R.id.rbMonthStart);
-                    rgHoliday.check(R.id.rbHolidayNone);
                     for (CheckBox cb : weekBoxes) cb.setChecked(false);
                     times.clear();
                     renderTimeRows();

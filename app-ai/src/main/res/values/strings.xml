@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="api_lock_text">接口版正在处理外部请求，为避免数据冲突已暂时锁定界面。停止请求 60 秒后自动解锁，也可点击下方按钮解除锁定。</string>
-    <string name="api_badge_running">● 接口运行中 %1$s:%2$d（点击查看或停止）</string>
-    <string name="api_badge_idle">接口服务 · 生成 AI 连接信息</string>
     <string name="api_dialog_title">接口服务已开启 · 复制连接信息</string>
     <string name="api_copy_all">复制全部信息</string>
     <string name="api_copied">已复制</string>

@@ -55,12 +55,12 @@
                 android:layout_marginTop="8dp">
                 <RadioButton android:id="@+id/rbDaily" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/week_daily" android:checked="true" />
-                <RadioButton android:id="@+id/rbSelected" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/week_selected" />
                 <RadioButton android:id="@+id/rbRest" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/week_rest" />
                 <RadioButton android:id="@+id/rbWork" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/week_work" />
+                <RadioButton android:id="@+id/rbSelected" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/week_selected" />
             </RadioGroup>
 
             <LinearLayout
@@ -74,15 +74,15 @@
                 android:layout_marginTop="8dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <CheckBox android:id="@+id/cbMon" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_mon" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbTue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_tue" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbWed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_wed" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbThu" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_thu" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbMon" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_mon" android:textColor="#FFFFFF" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbTue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_tue" android:textColor="#FFFFFF" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbWed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_wed" android:textColor="#FFFFFF" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbThu" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_thu" android:textColor="#FFFFFF" android:textSize="13sp" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <CheckBox android:id="@+id/cbFri" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_fri" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbSat" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sat" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbSun" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sun" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbFri" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_fri" android:textColor="#FFFFFF" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbSat" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sat" android:textColor="#FFFFFF" android:textSize="13sp" />
+                    <CheckBox android:id="@+id/cbSun" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sun" android:textColor="#FFFFFF" android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -112,39 +112,6 @@
                     android:text="@string/month_end" />
             </RadioGroup>
         </LinearLayout>
-
-        <!-- 节假日设置 -->
-        <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="22dp" android:text="@string/section_holiday" />
-        <RadioGroup
-            android:id="@+id/rgHoliday"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginTop="8dp">
-            <RadioButton android:id="@+id/rbHolidayNone" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/holiday_none" android:checked="true" />
-            <RadioButton android:id="@+id/rbHolidayWork" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/holiday_skip_rest" />
-            <RadioButton android:id="@+id/rbHolidayRest" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/holiday_only_rest" />
-        </RadioGroup>
-
-        <TextView
-            android:id="@+id/tvHolidayBuiltinHint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_sub"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnManageHolidays"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:text="@string/btn_manage_holidays" />
 
         <!-- 提醒时间 -->
         <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"

@@ -4,7 +4,8 @@
   同一 WiFi 下电脑上的 AI 可以直接增删改模板 / 清单 / 提醒。
   接口只在 APP 处于前台时有效，且每次开启都会重新生成密钥。
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 接口版专属权限：内置本地 HTTP 服务（只监听本机局域网端口，不主动外连） -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -16,7 +17,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- 接口版自己的 Application：启动时把接口能力与更新能力注册进 core 的桥 -->
-    <application android:name="com.cyclebell.app.ai.CycleBellAiApp">
+    <application android:name="com.cyclebell.app.ai.CycleBellAiApp"
+        android:icon="@mipmap/ic_launcher_ai"
+        android:roundIcon="@mipmap/ic_launcher_ai"
+        tools:replace="android:icon,android:roundIcon">
 
         <!-- 检查更新：把私有目录里下载的 APK 安全授权给系统安装器读取 -->
         <provider

@@ -16,14 +16,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cyclebell.app.R;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
-import com.cyclebell.app.scheduler.ChecklistGenerator;
 import com.cyclebell.app.scheduler.ReminderScheduler;
 
 import java.util.List;
 
 /**
- * 模板管理：模板列表（名称 / 事项数 / 自动生成规则 / 提醒数）。
+ * 模板管理：模板列表（名称 / 事项数 / 关联提醒的生成时间段）。
  * 新建 / 编辑 / 删除（删除连带清除已生成清单与日历事件）。
+ * 清单生成由提醒驱动：在提醒中选择模板后，按提醒设置的日期与时间生成。
  */
 public class TemplateListActivity extends AppCompatActivity {
 
@@ -77,54 +77,30 @@ public class TemplateListActivity extends AppCompatActivity {
             String name = t.name.isEmpty() ? getString(R.string.unnamed_template) : t.name;
             h.tvName.setText(name);
             h.tvItems.setText(getString(R.string.template_items, t.items.size()));
-            h.tvAuto.setText(getString(R.string.template_auto,
-                    TemplateStore.weekLabel(TemplateListActivity.this, t.genWeekday)));
-            int remCount = 0;
-            for (ReminderStore.Reminder r : ReminderStore.load(TemplateListActivity.this)) {
-                if (r.templateId == t.id) remCount++;
+
+            // 显示选择了该模板的提醒的生成时间段
+            List<ReminderStore.Reminder> allReminders = ReminderStore.load(TemplateListActivity.this);
+            List<ReminderStore.Reminder> matched = new java.util.ArrayList<>();
+            for (ReminderStore.Reminder r : allReminders) {
+                if (r.templateId == t.id) matched.add(r);
             }
-            h.tvReminders.setText(remCount > 0
-                    ? getString(R.string.template_reminders, remCount)
-                    : getString(R.string.template_no_reminder));
+            if (matched.isEmpty()) {
+                h.tvReminders.setText(R.string.template_no_reminder);
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < matched.size(); i++) {
+                    if (i > 0) sb.append("、");
+                    sb.append(matched.get(i).dayLabel()).append(" ").append(matched.get(i).timesLabel());
+                }
+                h.tvReminders.setText(sb.toString());
+            }
 
             h.item.setOnClickListener(v -> {
                 Intent i = new Intent(TemplateListActivity.this, TemplateEditActivity.class);
                 i.putExtra(TemplateEditActivity.EXTRA_ID, t.id);
                 startActivity(i);
             });
-            h.tvAuto.setOnClickListener(v -> pickAutoGenerate(t));
             h.btnDelete.setOnClickListener(v -> confirmDelete(t));
-        }
-
-        /** 设置每周自动生成清单的星期：自动生成是强制的，只能修改星期，不能关闭 */
-        private void pickAutoGenerate(final TemplateStore.Template t) {
-            final String[] options = {
-                    "每" + getString(R.string.week_mon), "每" + getString(R.string.week_tue),
-                    "每" + getString(R.string.week_wed), "每" + getString(R.string.week_thu),
-                    "每" + getString(R.string.week_fri), "每" + getString(R.string.week_sat),
-                    "每" + getString(R.string.week_sun)
-            };
-            final int[] dows = {java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY,
-                    java.util.Calendar.WEDNESDAY, java.util.Calendar.THURSDAY,
-                    java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY,
-                    java.util.Calendar.SUNDAY};
-            int checked = t.genWeekday - java.util.Calendar.MONDAY;
-            if (checked < 0 || checked > 6) checked = 0;
-            String name = t.name.isEmpty() ? getString(R.string.unnamed_template) : t.name;
-            new AlertDialog.Builder(TemplateListActivity.this)
-                    .setTitle(getString(R.string.pick_auto_title, name))
-                    .setSingleChoiceItems(options, checked, (d, which) -> {
-                        t.autoGenerate = true;
-                        t.genWeekday = dows[which];
-                        TemplateStore.save(TemplateListActivity.this, t);
-                        ChecklistGenerator.ensureTodayGenerated(TemplateListActivity.this);
-                        d.dismiss();
-                        Toast.makeText(TemplateListActivity.this, R.string.auto_save_success,
-                                Toast.LENGTH_SHORT).show();
-                        refresh();
-                    })
-                    .setNegativeButton(R.string.btn_cancel, null)
-                    .show();
         }
 
         private void confirmDelete(final TemplateStore.Template t) {
@@ -149,7 +125,7 @@ public class TemplateListActivity extends AppCompatActivity {
         }
 
         class VH extends RecyclerView.ViewHolder {
-            TextView tvName, tvItems, tvAuto, tvReminders;
+            TextView tvName, tvItems, tvReminders;
             View item;
             android.widget.ImageButton btnDelete;
 
@@ -158,7 +134,6 @@ public class TemplateListActivity extends AppCompatActivity {
                 item = v;
                 tvName = v.findViewById(R.id.tvName);
                 tvItems = v.findViewById(R.id.tvItems);
-                tvAuto = v.findViewById(R.id.tvAuto);
                 tvReminders = v.findViewById(R.id.tvReminders);
                 btnDelete = v.findViewById(R.id.btnDelete);
             }

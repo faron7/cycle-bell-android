@@ -2,7 +2,6 @@ package com.cyclebell.app.spi;
 
 import android.app.Activity;
 import android.view.View;
-import android.widget.Button;
 
 /**
  * 接口版能力桥（core 与 app-ai 之间的唯一契约）。
@@ -16,8 +15,8 @@ import android.widget.Button;
  */
 public interface ApiBridge {
 
-    /** 接管首页的接口入口（按钮 + 版本标识） */
-    void bindEntry(Activity host, Button button, View badge, Runnable onDataChanged);
+    /** 接管首页的接口入口（按钮） */
+    void bindEntry(Activity host, View button, Runnable onDataChanged);
 
     /** 点「接口服务」按钮：弹出连接凭证（开服务 / 停服务） */
     void onApiButtonClicked();

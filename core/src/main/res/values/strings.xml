@@ -9,12 +9,11 @@
     <string name="checklist_count_format">%1$d / %2$d 已完成</string>
     <string name="deleted_template">已删除模板</string>
     <string name="empty_title">今日暂无待办清单</string>
-    <string name="empty_hint">创建模板并设置生成星期后，系统将按设定自动生成每日清单</string>
+    <string name="empty_hint">创建模板后，在提醒管理中添加提醒并选择该模板，系统将按提醒设置的日期与时间自动生成清单</string>
     <string name="btn_go_templates">进入模板管理</string>
     <string name="tab_today">今日</string>
     <string name="tab_templates">模板</string>
     <string name="tab_reminders">提醒</string>
-    <string name="api_badge">接口版</string>
     <string name="btn_api_service">接口服务</string>
     <string name="btn_about">关于</string>
 
@@ -35,12 +34,8 @@
     <string name="template_list_title">模板管理</string>
     <string name="btn_new_template">新建模板</string>
     <string name="template_items">事项 %1$d 项</string>
-    <string name="template_auto">每%1$s 00:00 自动生成清单（点击修改）</string>
-    <string name="template_reminders">提醒 %1$d 个</string>
-    <string name="template_no_reminder">无提醒（可在提醒管理中添加）</string>
+    <string name="template_no_reminder">无提醒（在提醒管理中添加）</string>
     <string name="empty_templates">暂无模板，点击右上角「新建模板」添加</string>
-    <string name="pick_auto_title">自动生成清单 · %1$s</string>
-    <string name="auto_save_success">生成规则已保存</string>
     <string name="confirm_delete_template_title">删除模板</string>
     <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单、关联提醒及系统日历日程将同步删除，此操作不可撤销。</string>
 
@@ -75,9 +70,9 @@
     <string name="section_reminder_type">提醒类型</string>
     <string name="type_week">周循环</string>
     <string name="type_month">月循环</string>
-    <string name="section_week_date">重复日期（周循环）</string>
+    <string name="section_week_date">重复日期</string>
     <string name="week_daily">每日</string>
-    <string name="week_selected">指定星期（可多选）</string>
+    <string name="week_selected">指定日期</string>
     <string name="week_rest">法定休息日</string>
     <string name="week_work">工作日</string>
     <string name="week_mon">星期一</string>
@@ -91,12 +86,6 @@
     <string name="month_start">每月 1 日</string>
     <string name="month_mid">每月 15 日</string>
     <string name="month_end">每月最后一日</string>
-    <string name="section_holiday">节假日设置</string>
-    <string name="holiday_none">不限制（按所选日期）</string>
-    <string name="holiday_skip_rest">法定休息日不提醒</string>
-    <string name="holiday_only_rest">仅法定休息日提醒</string>
-    <string name="holiday_builtin_hint">内置国务院办公厅公布的 %1$d–%2$d 年放假及调休安排</string>
-    <string name="btn_manage_holidays">自定义节假日</string>
     <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
     <string name="btn_add_time">添加时间点</string>
     <string name="section_select_template">选择模板</string>
@@ -109,7 +98,6 @@
     <string name="err_dup_time">时间点 %1$s 已存在，请勿重复添加</string>
     <string name="err_dup_time_pick">该时间点已存在，请选择其他时间</string>
     <string name="err_weekdays_empty">请至少选择一个星期选项</string>
-    <string name="err_holiday_conflict">重复日期与节假日设置冲突，请调整后再保存</string>
     <string name="err_select_template">请选择模板</string>
     <string name="saved_and_synced">已保存并同步日历日程</string>
     <string name="confirm_reset_reminder_msg">所有选项将恢复为默认值。</string>
