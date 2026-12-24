@@ -11,6 +11,8 @@
     <string name="empty_title">今日暂无待办清单</string>
     <string name="empty_hint">创建模板后，在提醒管理中添加提醒并选择该模板，系统将按提醒设置的日期与时间自动生成清单</string>
     <string name="tab_today">今日</string>
+    <string name="widget_title">今日待办事项</string>
+    <string name="widget_empty">今日无待办事项或已全部完成</string>
     <string name="tab_templates">模板</string>
     <string name="btn_gen_today">生成今日待办清单</string>
     <string name="btn_reset_today">重置今日待办清单</string>

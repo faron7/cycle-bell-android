@@ -149,6 +149,8 @@ public class ChecklistStore {
         save(c, list);
         // 新快照生成 → 同步系统日程的未完成事项描述
         CalendarSync.updateForChecklist(c, cl);
+        // 桌面组件同步刷新
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
         return cl.id;
     }
 
@@ -175,6 +177,8 @@ public class ChecklistStore {
         List<Checklist> list = load(c);
         list.removeIf(cl -> today.equals(cl.dateKey));
         save(c, list);
+        // 桌面组件同步刷新
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
     }
 
     /** 某模板某日期的清单（dateKey = yyyyMMdd） */
@@ -198,12 +202,16 @@ public class ChecklistStore {
         save(c, list);
         // ★ 勾选变化 → 同步更新系统日程描述，保证双提醒显示的未完成事项正确
         CalendarSync.updateForChecklist(c, cl);
+        // 桌面组件同步刷新
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
     }
 
     public static void delete(Context c, long id) {
         List<Checklist> list = load(c);
         list.removeIf(cl -> cl.id == id);
         save(c, list);
+        // 桌面组件同步刷新
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
     }
 
     /** 删除某模板的全部清单（模板删除时调用） */
@@ -211,6 +219,8 @@ public class ChecklistStore {
         List<Checklist> list = load(c);
         list.removeIf(cl -> cl.templateId == templateId);
         save(c, list);
+        // 桌面组件同步刷新
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
     }
 
     /** 清理 N 天前的清单（保留最近 keepDays 天） */

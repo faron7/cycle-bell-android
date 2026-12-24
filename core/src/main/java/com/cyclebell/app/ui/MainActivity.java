@@ -115,6 +115,8 @@ public class MainActivity extends AppCompatActivity {
     private void refresh() {
         SimpleDateFormat df = new SimpleDateFormat(getString(R.string.date_pattern), Locale.CHINA);
         tvDate.setText(df.format(System.currentTimeMillis()));
+        // 桌面组件同步刷新（今日清单内容变化后组件内容同步更新）
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(this);
 
         List<ChecklistStore.Checklist> list = ChecklistStore.today(this);
         // 生成/重置按钮文案：今日无清单 → 生成；有清单 → 重置
