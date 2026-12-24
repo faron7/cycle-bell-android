@@ -50,6 +50,7 @@ public class TemplateEditActivity extends AppCompatActivity {
 
         etName = findViewById(R.id.etName);
         etNewItem = findViewById(R.id.etNewItem);
+        if (original != null) etName.setText(original.name);
         rvItems = findViewById(R.id.rvItems);
         rvItems.setLayoutManager(new LinearLayoutManager(this));
         itemAdapter = new ItemAdapter();

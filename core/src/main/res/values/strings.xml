@@ -95,7 +95,7 @@
     <string name="week_fri">星期五</string>
     <string name="week_sat">星期六</string>
     <string name="week_sun">星期日</string>
-    <string name="section_month_date">重复日期（月循环）</string>
+    <string name="section_month_date">重复日期</string>
     <string name="month_start">每月 1 日</string>
     <string name="month_first3">每月前 3 日</string>
     <string name="month_first5">每月前 5 日</string>

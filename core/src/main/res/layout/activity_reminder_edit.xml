@@ -98,43 +98,21 @@
 
             <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/section_month_date" />
-            <!-- A组：三选一（每月1日/前3日/前5日），CheckBox + 程序控制 -->
-            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:text="@string/month_group_a" />
-            <LinearLayout
-                android:id="@+id/llMonthA"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp">
-                <CheckBox android:id="@+id/cbMonthStart" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="@string/month_start" />
-                <CheckBox android:id="@+id/cbMonthFirst3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="@string/month_first3" />
-                <CheckBox android:id="@+id/cbMonthFirst5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="@string/month_first5" />
-            </LinearLayout>
-
-            <!-- B组：独立勾选（每月15日） -->
+            <!-- 月循环选项：所有选项依次排列（A组/C组由程序控制三选一，B组独立） -->
+            <CheckBox android:id="@+id/cbMonthStart" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/month_start" />
+            <CheckBox android:id="@+id/cbMonthFirst3" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/month_first3" />
+            <CheckBox android:id="@+id/cbMonthFirst5" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/month_first5" />
             <CheckBox android:id="@+id/cbMonthMid" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="@string/month_mid" />
-
-            <!-- C组：三选一（每月最后5日/最后3日/最后1日），CheckBox + 程序控制 -->
-            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:text="@string/month_group_c" />
-            <LinearLayout
-                android:id="@+id/llMonthC"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp">
-                <CheckBox android:id="@+id/cbMonthLast5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="@string/month_last5" />
-                <CheckBox android:id="@+id/cbMonthLast3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="@string/month_last3" />
-                <CheckBox android:id="@+id/cbMonthEnd" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="@string/month_end" />
-            </LinearLayout>
+                android:text="@string/month_mid" />
+            <CheckBox android:id="@+id/cbMonthLast5" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/month_last5" />
+            <CheckBox android:id="@+id/cbMonthLast3" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/month_last3" />
+            <CheckBox android:id="@+id/cbMonthEnd" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/month_end" />
 
             <!-- 已完成事项本月不再提醒（默认勾选） -->
             <CheckBox android:id="@+id/cbExcludeCompleted" android:layout_width="match_parent" android:layout_height="wrap_content"
