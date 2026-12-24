@@ -67,6 +67,7 @@ public class ReminderStore {
         public boolean enabled = true;
         public String calEventMap = "";                // JSON: {"yyyyMMdd_HHmm": eventId}
         public long createdAt = 0;
+        public boolean excludeCompleted = true;       // 月循环：已完成事项本月不再提醒
 
         /** 指定日期是否命中这条提醒的循环规则与节假日设置 */
         public boolean matchesDay(Calendar c, String dateKey) {
@@ -206,6 +207,7 @@ public class ReminderStore {
                 rm.enabled = o.optBoolean("enabled", true);
                 rm.calEventMap = o.optString("calEventMap", "");
                 rm.createdAt = o.optLong("createdAt", 0);
+                rm.excludeCompleted = o.optBoolean("excludeCompleted", true);
                 JSONArray ts = o.optJSONArray("times");
                 if (ts != null) for (int k = 0; k < ts.length() && k < 5; k++) rm.times.add(ts.getString(k));
                 list.add(rm);
@@ -231,6 +233,7 @@ public class ReminderStore {
                 o.put("enabled", r.enabled);
                 o.put("calEventMap", r.calEventMap == null ? "" : r.calEventMap);
                 o.put("createdAt", r.createdAt);
+                o.put("excludeCompleted", r.excludeCompleted);
                 JSONArray ts = new JSONArray();
                 if (r.times != null) for (String s : r.times) ts.put(s);
                 o.put("times", ts);

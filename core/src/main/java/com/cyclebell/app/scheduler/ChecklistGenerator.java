@@ -41,6 +41,7 @@ public class ChecklistGenerator {
     private static void generateFor(Context c, Calendar cal, String dateKey) {
         if (c == null || cal == null || dateKey == null) return;
         Set<Long> handled = new HashSet<>();
+        Set<Long> allCompleted = new HashSet<>(); // 模板全完成 → 跳过清单和日程
         for (ReminderStore.Reminder r : ReminderStore.load(c)) {
             if (r == null || !r.enabled) continue;
             if (r.templateId <= 0) continue;
@@ -50,11 +51,23 @@ public class ChecklistGenerator {
             // 清单：同模板同一天只生成一份（多个提醒命中不重复生成）
             if (handled.add(r.templateId)) {
                 if (ChecklistStore.of(c, t.id, dateKey) == null) { // 该日已生成则不重复
-                    ChecklistStore.addSnapshot(c, t, dateKey);
+                    if (r.type == ReminderStore.TYPE_MONTH && r.excludeCompleted && !t.items.isEmpty()) {
+                        // 月循环 + 已完成事项本月不再提醒：查同月更早日期已完成的事项
+                        Set<String> completed = ChecklistStore.findCompletedItemsInMonth(c, t.id, dateKey);
+                        if (completed.containsAll(t.items)) {
+                            allCompleted.add(t.id); // 全部完成 → 跳过清单和日程
+                        } else {
+                            ChecklistStore.addSnapshotFiltered(c, t, dateKey, completed);
+                        }
+                    } else {
+                        ChecklistStore.addSnapshot(c, t, dateKey);
+                    }
                 }
             }
             // v0.16: 日历事件按提醒创建（每个提醒各自一条，不依赖 handled）
-            CalendarSync.ensureEventForDate(c, r, dateKey, cal);
+            if (!allCompleted.contains(r.templateId)) {
+                CalendarSync.ensureEventForDate(c, r, dateKey, cal);
+            }
         }
     }
 }

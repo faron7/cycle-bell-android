@@ -5,6 +5,18 @@
 
 ---
 
+## v0.21（2026-12-24）
+
+**月循环新增「已完成事项本月不再提醒」选项（默认勾选）**：
+
+- 提醒编辑页月循环重复日期下方新增 CheckBox「已完成事项本月不再提醒」，默认勾选
+- 逻辑：月循环提醒选中此选项后，生成某日清单时先查同月更早日期已完成的的事项名，从模板中排除；若全部模板事项均已完成，则不生成清单、也不创建日历日程
+- `ReminderStore.Reminder` 新增 `excludeCompleted` 字段（默认 true），JSON 序列化/反序列化同步
+- `ChecklistStore` 新增 `findCompletedItemsInMonth`（查同月更早已完成事项名）与 `addSnapshotFiltered`（按排除集生成过滤清单）
+- `ChecklistGenerator.generateFor` 改造：月循环 + excludeCompleted 时查已完成集，全完成则跳过清单和日历事件
+
+---
+
 ## v0.20（2026-12-24）
 
 **月循环重复日期改为方形多选框 + 三选一程序控制**：

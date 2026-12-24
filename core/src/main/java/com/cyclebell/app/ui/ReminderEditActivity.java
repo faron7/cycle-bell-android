@@ -55,6 +55,7 @@ public class ReminderEditActivity extends AppCompatActivity {
     private CheckBox cbMonthMid;
     private CheckBox cbMonthStart, cbMonthFirst3, cbMonthFirst5;
     private CheckBox cbMonthLast5, cbMonthLast3, cbMonthEnd;
+    private CheckBox cbExcludeCompleted;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,6 +77,7 @@ public class ReminderEditActivity extends AppCompatActivity {
         cbMonthLast5 = findViewById(R.id.cbMonthLast5);
         cbMonthLast3 = findViewById(R.id.cbMonthLast3);
         cbMonthEnd = findViewById(R.id.cbMonthEnd);
+        cbExcludeCompleted = findViewById(R.id.cbExcludeCompleted);
         llWeek = findViewById(R.id.llWeek);
         llMonth = findViewById(R.id.llMonth);
         llWeekdays = findViewById(R.id.llWeekdays);
@@ -132,6 +134,7 @@ public class ReminderEditActivity extends AppCompatActivity {
         if (!cSet && (mm & (1 << ReminderStore.MONTH_LAST5)) != 0) { cbMonthLast5.setChecked(true); cSet = true; }
         if (!cSet && (mm & (1 << ReminderStore.MONTH_LAST3)) != 0) { cbMonthLast3.setChecked(true); cSet = true; }
         if (!cSet && (mm & (1 << ReminderStore.MONTH_END)) != 0) { cbMonthEnd.setChecked(true); cSet = true; }
+        cbExcludeCompleted.setChecked(existing.excludeCompleted);
         for (int i = 0; i < 7; i++) weekBoxes[i].setChecked((existing.weekdays & (1 << i)) != 0);
         switchImportant.setChecked(existing.important);
         switchEnabled.setChecked(existing.enabled);
@@ -297,6 +300,7 @@ public class ReminderEditActivity extends AppCompatActivity {
         r.templateId = templates.get(pos - 1).id;
         r.important = switchImportant.isChecked();
         r.enabled = switchEnabled.isChecked();
+        r.excludeCompleted = cbExcludeCompleted.isChecked();
         // 保留已有日历事件映射，由 syncReminder 决定先删旧再写新
         ReminderStore.Reminder old = ReminderStore.get(this, r.id);
         if (old != null) r.calEventMap = old.calEventMap;
@@ -322,6 +326,7 @@ public class ReminderEditActivity extends AppCompatActivity {
                     cbMonthLast5.setChecked(false);
                     cbMonthLast3.setChecked(false);
                     cbMonthEnd.setChecked(false);
+                    cbExcludeCompleted.setChecked(true);
                     for (CheckBox cb : weekBoxes) cb.setChecked(false);
                     times.clear();
                     renderTimeRows();

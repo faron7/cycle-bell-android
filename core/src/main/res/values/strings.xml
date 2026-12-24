@@ -105,6 +105,7 @@
     <string name="month_end">每月最后 1 日</string>
     <string name="month_group_a">每月月初</string>
     <string name="month_group_c">每月月末</string>
+    <string name="month_exclude_completed">已完成事项本月不再提醒</string>
     <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
     <string name="btn_add_time">添加时间点</string>
     <string name="section_select_template">选择模板</string>

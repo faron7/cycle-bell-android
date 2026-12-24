@@ -16,8 +16,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * 当日清单存储（JSON 文件）。
@@ -150,6 +152,46 @@ public class ChecklistStore {
         // 新快照生成 → 同步系统日程的未完成事项描述
         CalendarSync.updateForChecklist(c, cl);
         // 桌面组件同步刷新
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
+        return cl.id;
+    }
+
+    /** 查同月更早日期已完成的的事项名（月循环 excludeCompleted 用） */
+    public static Set<String> findCompletedItemsInMonth(Context c, long templateId, String dateKey) {
+        String yearMonth = dateKey.substring(0, 6); // yyyyMM
+        Set<String> completed = new HashSet<>();
+        for (Checklist cl : load(c)) {
+            if (cl.templateId != templateId) continue;
+            if (cl.dateKey == null || cl.dateKey.length() < 6) continue;
+            if (!cl.dateKey.startsWith(yearMonth)) continue;
+            if (cl.dateKey.compareTo(dateKey) >= 0) continue; // 只取更早日期
+            for (CheckItem it : cl.items) {
+                if (it.done && it.name != null && !it.name.isEmpty()) {
+                    completed.add(it.name);
+                }
+            }
+        }
+        return completed;
+    }
+
+    /** 按排除集生成清单（排除已完成的事项）；返回清单 ID */
+    public static long addSnapshotFiltered(Context c, TemplateStore.Template t, String dateKey, Set<String> excludeNames) {
+        Checklist cl = new Checklist();
+        cl.templateId = t.id;
+        cl.dateKey = dateKey;
+        for (String name : t.items) {
+            if (excludeNames == null || !excludeNames.contains(name)) {
+                cl.items.add(new CheckItem(name, false));
+            }
+        }
+        List<Checklist> list = load(c);
+        list.removeIf(x -> x.templateId == t.id && dateKey.equals(x.dateKey));
+        long maxId = 0;
+        for (Checklist x : list) if (x.id > maxId) maxId = x.id;
+        cl.id = Math.max(System.currentTimeMillis(), maxId + 1);
+        list.add(cl);
+        save(c, list);
+        CalendarSync.updateForChecklist(c, cl);
         com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
         return cl.id;
     }

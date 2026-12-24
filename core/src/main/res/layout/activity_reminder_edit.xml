@@ -135,6 +135,10 @@
                 <CheckBox android:id="@+id/cbMonthEnd" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                     android:text="@string/month_end" />
             </LinearLayout>
+
+            <!-- 已完成事项本月不再提醒（默认勾选） -->
+            <CheckBox android:id="@+id/cbExcludeCompleted" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="@string/month_exclude_completed" android:checked="true" />
         </LinearLayout>
 
         <!-- 提醒时间 -->
