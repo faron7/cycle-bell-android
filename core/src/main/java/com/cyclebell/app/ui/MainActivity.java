@@ -66,10 +66,12 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnAbout).setOnClickListener(v -> showAbout());
         findViewById(R.id.btnTodayAction).setOnClickListener(v -> showGenerateResetDialog());
-        findViewById(R.id.tabTemplates).setOnClickListener(v ->
+        findViewById(R.id.navTemplates).setOnClickListener(v ->
                 startActivity(new Intent(this, TemplateListActivity.class)));
-        findViewById(R.id.tabReminders).setOnClickListener(v ->
+        findViewById(R.id.navReminders).setOnClickListener(v ->
                 startActivity(new Intent(this, ReminderListActivity.class)));
+        // 高亮当前 tab
+        HeaderBar.highlightNav(this, R.id.navToday);
 
         // 通知权限（Android 13+）+ 日历读写权限（同步系统日程）：首次进 App 申请
         List<String> perms = new ArrayList<>();

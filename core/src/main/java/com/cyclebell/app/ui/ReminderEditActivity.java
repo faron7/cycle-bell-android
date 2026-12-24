@@ -63,6 +63,7 @@ public class ReminderEditActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_reminder_edit);
         HeaderBar.init(this, null);
+        HeaderBar.highlightNav(this, R.id.navReminders);
 
         templates.addAll(TemplateStore.load(this));
         editingId = getIntent().getLongExtra(EXTRA_ID, -1);

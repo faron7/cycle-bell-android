@@ -94,4 +94,7 @@
             android:textColor="@color/text_sub"
             android:textSize="14sp" />
     </LinearLayout>
+
+    <!-- 底部导航栏 -->
+    <include layout="@layout/bottom_nav" />
 </LinearLayout>

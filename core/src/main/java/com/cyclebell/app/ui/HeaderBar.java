@@ -3,8 +3,10 @@ package com.cyclebell.app.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -61,6 +63,24 @@ public class HeaderBar {
     public static void onPause(Activity activity) {
         if (ApiBridges.get() != null) {
             ApiBridges.get().onHostPause(activity);
+        }
+    }
+
+    /** 高亮底部导航栏的当前 tab（activeId 为 R.id.navToday / navTemplates / navReminders） */
+    public static void highlightNav(Activity activity, int activeId) {
+        int[] ids = {R.id.navToday, R.id.navTemplates, R.id.navReminders};
+        for (int id : ids) {
+            Button btn = activity.findViewById(id);
+            if (btn == null) continue;
+            if (id == activeId) {
+                btn.setBackgroundColor(activity.getResources().getColor(R.color.primary, null));
+                btn.setTextColor(Color.WHITE);
+                btn.setTypeface(null, android.graphics.Typeface.BOLD);
+            } else {
+                btn.setBackgroundColor(Color.TRANSPARENT);
+                btn.setTextColor(activity.getResources().getColor(R.color.text_sub, null));
+                btn.setTypeface(null, android.graphics.Typeface.NORMAL);
+            }
         }
     }
 

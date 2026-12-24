@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部导航栏：今日 / 模板 / 提醒，所有画面常驻 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:orientation="horizontal"
+    android:background="@color/card"
+    android:elevation="8dp">
+
+    <Button
+        android:id="@+id/navToday"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:text="@string/tab_today"
+        android:textColor="@color/text_sub"
+        android:textSize="15sp" />
+
+    <View android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/divider" />
+
+    <Button
+        android:id="@+id/navTemplates"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:text="@string/tab_templates"
+        android:textColor="@color/text_sub"
+        android:textSize="15sp" />
+
+    <View android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/divider" />
+
+    <Button
+        android:id="@+id/navReminders"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:text="@string/tab_reminders"
+        android:textColor="@color/text_sub"
+        android:textSize="15sp" />
+</LinearLayout>

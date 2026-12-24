@@ -23,7 +23,7 @@
             android:layout_weight="1"
             android:text="@string/widget_title"
             android:textColor="#1A237E"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
@@ -31,12 +31,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_widget_count"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:textColor="#FFFFFF"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -52,29 +52,31 @@
     <TextView
         android:id="@+id/tv_widget_items"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:lineSpacingExtra="3dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:lineSpacingExtra="4dp"
         android:textColor="#37474F"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 
     <!-- 空态提示 -->
     <TextView
         android:id="@+id/tv_widget_empty"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:gravity="center"
         android:padding="16dp"
         android:text="@string/widget_empty"
         android:textColor="#B0BEC5"
-        android:textSize="13sp"
+        android:textSize="14sp"
         android:visibility="gone" />
 
-    <!-- ===== 底部分页栏 ===== -->
+    <!-- ===== Footer：分页栏（底部固定） ===== -->
     <LinearLayout
         android:id="@+id/widget_pager"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:gravity="center"
         android:orientation="horizontal"
         android:visibility="gone">
@@ -85,20 +87,20 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="4dp"
+            android:padding="6dp"
             android:text="‹ 上一页"
             android:textColor="#1565C0"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_widget_page"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:textColor="#78909C"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/btn_widget_next"
@@ -106,10 +108,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:padding="4dp"
+            android:padding="6dp"
             android:text="下一页 ›"
             android:textColor="#1565C0"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

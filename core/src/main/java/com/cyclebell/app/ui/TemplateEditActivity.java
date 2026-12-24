@@ -7,7 +7,9 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -43,6 +45,7 @@ public class TemplateEditActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_template_edit);
         HeaderBar.init(this, null);
+        HeaderBar.highlightNav(this, R.id.navTemplates);
 
         editingId = getIntent().getLongExtra(EXTRA_ID, -1);
         original = editingId > 0 ? TemplateStore.get(this, editingId) : null;
@@ -56,6 +59,32 @@ public class TemplateEditActivity extends AppCompatActivity {
         rvItems.setLayoutManager(new LinearLayoutManager(this));
         itemAdapter = new ItemAdapter();
         rvItems.setAdapter(itemAdapter);
+
+        // 长按拖动排序
+        ItemTouchHelper.Callback cb = new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv,
+                                  @NonNull RecyclerView.ViewHolder vh,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                int from = vh.getAdapterPosition();
+                int to = target.getAdapterPosition();
+                if (from < 0 || to < 0) return false;
+                String item = itemNames.remove(from);
+                itemNames.add(to, item);
+                itemAdapter.notifyItemMoved(from, to);
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder vh, int dir) { }
+
+            @Override
+            public boolean isLongPressDragEnabled() { return true; }
+            @Override
+            public boolean isItemViewSwipeEnabled() { return false; }
+        };
+        new ItemTouchHelper(cb).attachToRecyclerView(rvItems);
 
         MaterialButton btnReset = findViewById(R.id.btnReset);
         MaterialButton btnDelete = findViewById(R.id.btnDelete);

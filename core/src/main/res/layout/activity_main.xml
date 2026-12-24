@@ -81,47 +81,6 @@
             android:layout_marginTop="10dp" />
     </LinearLayout>
 
-    <!-- 底部 Tab -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:orientation="horizontal"
-        android:background="@color/card"
-        android:elevation="8dp">
-
-        <Button
-            android:id="@+id/tabToday"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@color/primary"
-            android:text="@string/tab_today"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <View android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/divider" />
-
-        <Button
-            android:id="@+id/tabTemplates"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:text="@string/tab_templates"
-            android:textColor="@color/text_sub"
-            android:textSize="15sp" />
-
-        <View android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/divider" />
-
-        <Button
-            android:id="@+id/tabReminders"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:text="@string/tab_reminders"
-            android:textColor="@color/text_sub"
-            android:textSize="15sp" />
-    </LinearLayout>
+    <!-- 底部导航栏 -->
+    <include layout="@layout/bottom_nav" />
 </LinearLayout>
