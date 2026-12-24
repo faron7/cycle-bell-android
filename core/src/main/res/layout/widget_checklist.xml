@@ -36,7 +36,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="#90A4AE"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <TextView
@@ -52,7 +52,7 @@
         android:layout_height="wrap_content"
         android:lineSpacingExtra="3dp"
         android:textColor="#37474F"
-        android:textSize="14sp" />
+        android:textSize="15sp" />
 
     <TextView
         android:id="@+id/tv_widget_empty"
@@ -62,6 +62,19 @@
         android:padding="18dp"
         android:text="@string/widget_empty"
         android:textColor="#90A4AE"
-        android:textSize="14sp"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <!-- 翻页按钮 -->
+    <TextView
+        android:id="@+id/btn_widget_next_page"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:padding="6dp"
+        android:text="@string/widget_next_page"
+        android:textColor="#1565C0"
+        android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

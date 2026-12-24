@@ -13,6 +13,7 @@
     <string name="tab_today">今日</string>
     <string name="widget_title">今日待办事项</string>
     <string name="widget_empty">今日无待办事项或已全部完成</string>
+    <string name="widget_next_page">下一页 ▸</string>
     <string name="tab_templates">模板</string>
     <string name="btn_gen_today">生成今日待办清单</string>
     <string name="btn_reset_today">重置今日待办清单</string>

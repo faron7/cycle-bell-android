@@ -181,8 +181,12 @@ public class ApiLockOverlay implements ApiBridge.LockOverlay, ApiLock.Listener {
                 .setTitle(R.string.api_stop_confirm_title)
                 .setMessage(R.string.api_stop_confirm_msg)
                 .setPositiveButton(R.string.api_stop_confirm_ok, (d, w) -> {
-                    ApiServer.get(host).stopSession();
+                    try { ApiServer.get(host).stopSession(); } catch (Exception ignored) { }
                     ApiLock.forceUnlock();
+                    // 直接关闭遮罩 Dialog，不依赖 listener 回调（防回调链丢失）
+                    ui.removeCallbacks(ticker);
+                    stopPulse();
+                    try { if (dialog != null && dialog.isShowing()) dialog.dismiss(); } catch (Exception ignored) { }
                     Toast.makeText(host, R.string.api_stopped_toast, Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.api_stop_confirm_cancel, null)
