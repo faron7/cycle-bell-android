@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * 模板管理：模板列表（名称 / 事项数 / 关联提醒的生成时间段）。
- * 新建 / 编辑 / 删除（删除连带清除已生成清单与日历事件）。
+ * 短按进入编辑，长按弹确认删除框；已生成的清单与系统日历日程保留。
  * 清单生成由提醒驱动：在提醒中选择模板后，按提醒设置的日期与时间生成。
  */
 public class TemplateListActivity extends AppCompatActivity {
@@ -96,8 +96,11 @@ public class TemplateListActivity extends AppCompatActivity {
                 i.putExtra(TemplateEditActivity.EXTRA_ID, t.id);
                 startActivity(i);
             });
-            h.btnDelete.setOnClickListener(v ->
-                    TemplateDeleteGuard.show(TemplateListActivity.this, t, TemplateListActivity.this::refresh));
+            h.item.setOnLongClickListener(v -> {
+                TemplateDeleteGuard.show(TemplateListActivity.this, t,
+                        TemplateListActivity.this::refresh);
+                return true;
+            });
         }
 
         @Override
@@ -108,7 +111,6 @@ public class TemplateListActivity extends AppCompatActivity {
         class VH extends RecyclerView.ViewHolder {
             TextView tvName, tvItems, tvReminders;
             View item;
-            android.widget.ImageButton btnDelete;
 
             VH(View v) {
                 super(v);
@@ -116,7 +118,6 @@ public class TemplateListActivity extends AppCompatActivity {
                 tvName = v.findViewById(R.id.tvName);
                 tvItems = v.findViewById(R.id.tvItems);
                 tvReminders = v.findViewById(R.id.tvReminders);
-                btnDelete = v.findViewById(R.id.btnDelete);
             }
         }
     }

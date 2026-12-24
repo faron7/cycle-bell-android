@@ -14,9 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 模板删除校验：模板已被任何提醒引用时不可删除。
- * 此时弹出说明弹窗，右下角「删除」按钮置灰且不可点击；
- * 未被引用时走正常删除确认流程。
+ * 模板删除确认：模板已被任何提醒引用时不可删除（弹窗说明），
+ * 未被引用时长按条目弹出确认框；确认后仅删除模板本身，
+ * 已生成的清单与系统日历日程保留不动。
  */
 public final class TemplateDeleteGuard {
 

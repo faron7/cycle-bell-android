@@ -1,10 +1,12 @@
 package com.cyclebell.app.ui;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -79,6 +81,21 @@ public class ReminderListActivity extends AppCompatActivity {
                 Intent i = new Intent(ReminderListActivity.this, ReminderEditActivity.class);
                 i.putExtra(ReminderEditActivity.EXTRA_ID, r.id);
                 startActivity(i);
+            });
+            h.item.setOnLongClickListener(v -> {
+                new AlertDialog.Builder(ReminderListActivity.this)
+                        .setTitle(R.string.confirm_delete_reminder_title)
+                        .setMessage(getString(R.string.confirm_delete_reminder_msg))
+                        .setPositiveButton(R.string.btn_delete, (d, w) -> {
+                            com.cyclebell.app.scheduler.ReminderScheduler.removeReminder(
+                                    ReminderListActivity.this, r.id);
+                            Toast.makeText(ReminderListActivity.this,
+                                    R.string.deleted_success, Toast.LENGTH_SHORT).show();
+                            refresh();
+                        })
+                        .setNegativeButton(R.string.btn_cancel, null)
+                        .show();
+                return true;
             });
         }
 

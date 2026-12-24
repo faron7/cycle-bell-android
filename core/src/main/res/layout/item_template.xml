@@ -43,12 +43,4 @@
             android:textSize="13sp"
             android:layout_marginTop="3dp" />
     </LinearLayout>
-
-    <ImageButton
-        android:id="@+id/btnDelete"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:src="@drawable/ic_trash"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/btn_delete" />
 </LinearLayout>
