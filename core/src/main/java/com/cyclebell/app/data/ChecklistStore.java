@@ -318,4 +318,15 @@ public class ChecklistStore {
         }
         save(c, kept);
     }
+
+    /** 清理未来日期的清单（旧 syncReminder 可能生成了未来日期的数据） */
+    public static void pruneFuture(Context c) {
+        List<Checklist> list = load(c);
+        String today = todayKey();
+        List<Checklist> kept = new ArrayList<>();
+        for (Checklist cl : list) {
+            if (cl.dateKey.compareTo(today) <= 0) kept.add(cl);
+        }
+        save(c, kept);
+    }
 }

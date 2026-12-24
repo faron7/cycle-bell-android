@@ -27,6 +27,8 @@ public class ChecklistGenerator {
     /** 为今天生成所有该生成的清单（幂等：已生成的不重复生成） */
     public static void ensureTodayGenerated(Context c) {
         generateFor(c, Calendar.getInstance(), ChecklistStore.todayKey());
+        // 清理未来日期的清单（旧 syncReminder 可能生成了未来日期的数据）
+        ChecklistStore.pruneFuture(c);
         // 顺带清理过期清单（保留 30 天）
         ChecklistStore.pruneOld(c, 30);
     }
