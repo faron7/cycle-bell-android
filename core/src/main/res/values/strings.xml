@@ -15,7 +15,13 @@
     <string name="btn_gen_today">生成今日待办清单</string>
     <string name="btn_reset_today">重置今日待办清单</string>
     <string name="confirm_gen_today">将生成今日待办清单，确定吗？</string>
-    <string name="confirm_reset_today">重置待办清单后，今日已完事项将取消勾选，确定吗？</string>
+    <string name="confirm_reset_today">重置后今日完成状态将清空，确定吗？</string>
+    <string name="toast_generated">已生成今日待办清单</string>
+    <string name="toast_reset">已重置今日待办清单</string>
+    <string name="title_gen_failed">未生成今日待办清单</string>
+    <string name="msg_no_reminder">暂无已启用的提醒，请先在提醒管理中添加提醒并选择模板</string>
+    <string name="msg_date_not_match">今日不符合提醒中设置的重复日期（%1$s），因此未生成今日待办清单；可在提醒管理中修改重复日期，或等待下一个符合条件的日期</string>
+    <string name="toast_calendar_perm">未授予日历权限，系统日程未同步</string>
     <string name="tab_reminders">提醒</string>
     <string name="btn_api_service">接口服务</string>
     <string name="btn_about">关于</string>

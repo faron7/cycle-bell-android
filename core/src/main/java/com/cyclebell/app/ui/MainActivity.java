@@ -16,7 +16,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cyclebell.app.R;
+import com.cyclebell.app.calendar.CalendarBridge;
 import com.cyclebell.app.data.ChecklistStore;
+import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.scheduler.CalendarSync;
 import com.cyclebell.app.scheduler.ChecklistGenerator;
@@ -28,6 +30,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -66,10 +69,14 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.tabReminders).setOnClickListener(v ->
                 startActivity(new Intent(this, ReminderListActivity.class)));
 
-        // 通知权限（Android 13+）：首次进 App 申请，不授予也能用，只是没通知
+        // 通知权限（Android 13+）+ 日历读写权限（同步系统日程）：首次进 App 申请
+        List<String> perms = new ArrayList<>();
+        perms.add(android.Manifest.permission.READ_CALENDAR);
+        perms.add(android.Manifest.permission.WRITE_CALENDAR);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+            perms.add(android.Manifest.permission.POST_NOTIFICATIONS);
         }
+        requestPermissions(perms.toArray(new String[0]), 1);
 
         // 接口版入口：core 只负责显示/隐藏，接线交给 app-ai 的桥（基础版 get()=null → 隐藏）
         View btnApi = findViewById(R.id.btnApi);
@@ -85,6 +92,12 @@ public class MainActivity extends AppCompatActivity {
         ChecklistGenerator.ensureTodayGenerated(this);
         if (ApiBridges.get() != null) ApiBridges.get().onHostResume(this);
         refresh();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (CalendarBridge.hasWritePermission(this)) CalendarSync.syncAll(this);
     }
 
     @Override
@@ -123,8 +136,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 底部「生成 / 重置今日待办清单」：今日清单未生成 → 生成；已生成 → 重置（删除后重建，已完成事项取消勾选）。
-     * 确定后按提醒驱动生成当日清单，并同步系统日历日程。
+     * 顶部「生成 / 重置今日待办清单」：今日清单未生成 → 生成；已生成 → 重置（删除后重建，已完成事项取消勾选）。
+     * 仍按提醒中设置的日期规则生成；若未生成则弹出具体原因，随后同步系统日历日程。
      */
     private void showGenerateResetDialog() {
         boolean hasToday = !ChecklistStore.today(this).isEmpty();
@@ -133,12 +146,47 @@ public class MainActivity extends AppCompatActivity {
                 .setMessage(hasToday ? R.string.confirm_reset_today : R.string.confirm_gen_today)
                 .setPositiveButton(R.string.btn_confirm, (d, w) -> {
                     if (hasToday) ChecklistStore.deleteToday(this);
-                    ChecklistGenerator.ensureTodayGenerated(this); // 生成或按新快照重建
+                    ChecklistGenerator.ensureTodayGenerated(this); // 按提醒日期规则生成
                     CalendarSync.syncAll(this);                    // 同步系统日历日程
                     refresh();
+
+                    List<ChecklistStore.Checklist> after = ChecklistStore.today(this);
+                    if (after.isEmpty()) showNotGeneratedReason();
+                    else Toast.makeText(this, hasToday ? R.string.toast_reset : R.string.toast_generated,
+                            Toast.LENGTH_SHORT).show();
+                    if (!CalendarBridge.hasWritePermission(this)) {
+                        Toast.makeText(this, R.string.toast_calendar_perm, Toast.LENGTH_LONG).show();
+                    }
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
+    }
+
+    /** 未生成今日清单时，告诉用户具体原因（无启用提醒 / 今日不符合提醒日期规则） */
+    private void showNotGeneratedReason() {
+        java.util.Set<String> labels = new java.util.LinkedHashSet<>();
+        for (ReminderStore.Reminder r : ReminderStore.load(this)) {
+            if (!r.enabled || r.templateId <= 0) continue;
+            if (TemplateStore.get(this, r.templateId) == null) continue;
+            labels.add(r.dayLabel());
+        }
+        String msg = labels.isEmpty()
+                ? getString(R.string.msg_no_reminder)
+                : getString(R.string.msg_date_not_match, join(labels, "、"));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.title_gen_failed)
+                .setMessage(msg)
+                .setPositiveButton(R.string.btn_confirm, null)
+                .show();
+    }
+
+    private static String join(java.util.Set<String> items, String sep) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : items) {
+            if (sb.length() > 0) sb.append(sep);
+            sb.append(s);
+        }
+        return sb.toString();
     }
 
     /** 右上角「关于」：版本信息、作者、项目主页、联系方式、检查更新、开源许可 */

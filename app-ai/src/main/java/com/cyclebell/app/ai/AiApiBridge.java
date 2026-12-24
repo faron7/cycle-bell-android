@@ -139,7 +139,12 @@ public class AiApiBridge implements ApiBridge {
                 .setNeutralButton(R.string.api_regenerate_key, (d, w) -> {
                     creds.generateKey();
                     tv.setText(buildCredentialsText());
-                    Toast.makeText(host, R.string.api_key_regenerated, Toast.LENGTH_SHORT).show();
+                    // 重新生成后立即复制新密钥
+                    ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("cyclebell-api-key", creds.currentKey()));
+                        Toast.makeText(host, R.string.api_key_regenerated, Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton(R.string.api_close_stop, null)
                 .create();
