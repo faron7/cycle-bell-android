@@ -312,7 +312,7 @@ public class ApiServer {
             arr.put("GET /api/ping —— 连通性自检");
             arr.put("GET /api/doc —— 本说明");
             arr.put("GET /api/templates —— 全部模板（名称/事项/自动生成）");
-            arr.put("POST /api/templates —— 新建模板（JSON：name、items[](事项名称)、genWeekday(2=星期一..7=星期六,1=星期日)；自动生成强制开启）");
+            arr.put("POST /api/templates —— 新建模板（JSON：name、items[](事项名称)；待办清单由提醒驱动生成，请在提醒中关联该模板）");
             arr.put("PUT /api/templates/{id} —— 更新模板");
             arr.put("DELETE /api/templates/{id} —— 删除模板（连带清单、提醒与日历事件）");
             arr.put("GET|POST /api/reminders —— 全部/新建提醒");
@@ -369,7 +369,7 @@ public class ApiServer {
             t.genWeekday = o.optInt("genWeekday", 1);
             TemplateStore.save(app, t);
             ReminderScheduler.rescheduleTemplate(app, t.id);
-            if (t.autoGenerate) ChecklistGenerator.ensureTodayGenerated(app);
+            ChecklistGenerator.ensureTodayGenerated(app); // 按关联提醒的日期规则补生成
             return okJson((create ? "已新建模板「" : "已更新模板「") + t.name + "」");
         } catch (Exception e) {
             return errJson("模板数据格式错误：" + e.getMessage());

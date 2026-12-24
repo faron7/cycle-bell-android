@@ -166,7 +166,15 @@ public class ChecklistStore {
     }
 
     public static Checklist todayOf(Context c, long templateId) {
-        for (Checklist cl : today(c)) if (cl.templateId == templateId) return cl;
+        return of(c, templateId, todayKey());
+    }
+
+    /** 某模板某日期的清单（dateKey = yyyyMMdd） */
+    public static Checklist of(Context c, long templateId, String dateKey) {
+        if (dateKey == null) return null;
+        for (Checklist cl : load(c)) {
+            if (cl.templateId == templateId && dateKey.equals(cl.dateKey)) return cl;
+        }
         return null;
     }
 

@@ -14,7 +14,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.cyclebell.app.R;
-import com.cyclebell.app.data.ChecklistStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.scheduler.ChecklistGenerator;
 import com.cyclebell.app.scheduler.ReminderScheduler;
@@ -98,9 +97,8 @@ public class TemplateEditActivity extends AppCompatActivity {
         TemplateStore.save(this, t);
         // 模板事项变更 → 刷新关联提醒的系统日程描述（未完成事项）
         ReminderScheduler.rescheduleTemplate(this, t.id);
-        if (t.autoGenerate && ChecklistStore.todayOf(this, t.id) == null) {
-            ChecklistGenerator.ensureTodayGenerated(this);
-        }
+        // 补生成（按关联提醒的日期规则）
+        ChecklistGenerator.ensureTodayGenerated(this);
         Toast.makeText(this, R.string.saved_success, Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();

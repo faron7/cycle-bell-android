@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「关于」入口图标：蓝色圆底 + 白色感叹号（与接口版 AI 图标同款样式） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 蓝色圆底 -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M1.5,12 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0 Z" />
+    <!-- 白色感叹号：上宽下窄的竖条 + 圆点 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.7,6.3 Q10.7,5.8 11.2,5.8 H12.8 Q13.3,5.8 13.3,6.3 L13.05,13.7 H10.95 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,17.6 m-1.55,0 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" />
+</vector>

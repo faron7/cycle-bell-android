@@ -46,7 +46,7 @@
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/btn_about"
-                android:src="@android:drawable/ic_menu_info_details" />
+                android:src="@drawable/ic_about" />
         </LinearLayout>
 
         <TextView
