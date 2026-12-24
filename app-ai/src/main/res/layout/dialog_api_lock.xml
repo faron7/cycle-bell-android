@@ -1,34 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AI 操作遮罩 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- AI 通过接口操作时的全屏锁定遮罩：整层吃掉触摸事件，手机端不可点、不可改 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/apiLockOverlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:background="#CC22333B"
-    android:padding="32dp">
+    android:background="#E6101722"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/api_lock_title"
-        android:textColor="#FFFFFF"
-        android:textSize="24sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvLockText"
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:textColor="#E0E6ED"
-        android:textSize="15sp"
-        android:lineSpacingExtra="6dp" />
+        android:layout_gravity="center"
+        android:scrollbars="none">
 
-    <Button
-        android:id="@+id/btnLockForce"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
-        android:text="@string/api_lock_btn" />
-</LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/bg_api_lock_card"
+            android:orientation="vertical"
+            android:padding="22dp">
+
+            <!-- AI 徽章（呼吸闪烁由 ApiLockOverlay 控制） -->
+            <TextView
+                android:id="@+id/tvLockBadge"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/bg_api_lock_badge"
+                android:gravity="center"
+                android:text="AI"
+                android:textColor="#FF1565C0"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="@string/api_lock_title"
+                android:textColor="#FF1A2233"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/api_lock_text"
+                android:textColor="#FF78909C"
+                android:textSize="12sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:background="#FFEEF2F6" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/api_lock_last_action"
+                android:textColor="#FF90A4AE"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvLockAction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/api_lock_default_action"
+                android:textColor="#FF1565C0"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLockTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="#FF90A4AE"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvLockHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="#FF78909C"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnLockForce"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="#FF1565C0"
+                android:text="@string/api_lock_stop_session"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/api_lock_footer"
+                android:textColor="#FFB0BEC5"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

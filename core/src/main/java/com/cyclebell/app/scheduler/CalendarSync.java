@@ -14,17 +14,15 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 系统日程同步（v0.03）：
+ * 系统日程同步（v0.16 重构）：
  *  - 每条提醒按循环规则在未来窗口内逐次展开成独立日程（而非 RRULE），
  *    这样勾选/取消勾选某天的事项时，可以只更新那一天的日程描述，
  *    保证系统日程与 APP 双提醒显示的「未完成事项」始终一致。
- *  - 每周窗口 30 天，每月窗口 62 天；App 打开 / 开机 / 每日 0:05 会滚动续期。
+ *  - v0.16 起：保存提醒时不再预创建日历事件；事件改为在每日清单生成时
+ *    由 ChecklistGenerator 调用 ensureEventForDate 按需创建（一天一条）。
  *  - 删除/修改提醒时按 calEventMap 精准删除旧事件，避免重复日程。
  */
 public class CalendarSync {
-
-    private static final int WEEKLY_DAYS = 30;
-    private static final int MONTHLY_DAYS = 62;
 
     /** 生成某条提醒的日程描述：模板对应日期清单中的「未完成事项」 */
     public static String buildPendingDesc(Context c, ReminderStore.Reminder r, String dateKey) {
@@ -76,61 +74,87 @@ public class CalendarSync {
     }
 
     /**
-     * 重建一条提醒在未来窗口内的系统日程，返回写入数量。
-     * 先删旧再写新，保证修改/删除后日程同步。
+     * v0.16: 保存/编辑提醒时不再预创建日历事件。
+     * 日历事件改为在每日清单生成时按需创建（见 ChecklistGenerator / ensureEventForDate）。
+     * 已生成的日程保持不变——提醒更新不影响已生成的日程与清单。
      */
     public static int syncReminder(Context c, ReminderStore.Reminder r) {
-        if (r == null) return 0;
-        // 先清掉旧事件（按 ID，不影响同模板其它提醒）
-        CalendarBridge.deleteEventsByIds(c, ReminderStore.allEventIds(r));
-        ReminderStore.clearEventMap(c, r.id);
-        if (!r.enabled || !CalendarBridge.hasWritePermission(c)) return 0;
+        return 0;
+    }
 
+    /** v0.16: App 打开 / 开机 / 每日 0:05 —— 不再预创建日历事件（事件随清单生成）。 */
+    public static void syncAll(Context c) {
+        // no-op: events are created per-day by ChecklistGenerator.ensureEventForDate
+    }
+
+    /**
+     * v0.16: 为某条提醒在指定日期创建日历事件（每日清单生成时调用）。
+     * 每个时间点创建一条事件；已存在的（calEventMap 中有记录）不重复创建。
+     * 过去时间不写（日历会立刻弹）。
+     */
+    public static int ensureEventForDate(Context c, ReminderStore.Reminder r, String dateKey, Calendar cal) {
+        if (r == null || !r.enabled || !CalendarBridge.hasWritePermission(c)) return 0;
         TemplateStore.Template t = TemplateStore.get(c, r.templateId);
         if (t == null) return 0;
 
-        int days = (r.type == ReminderStore.TYPE_MONTH) ? MONTHLY_DAYS : WEEKLY_DAYS;
-        long now = System.currentTimeMillis();
-        Calendar base = Calendar.getInstance();
-        base.setTimeInMillis(now);
-        base.set(Calendar.HOUR_OF_DAY, 0);
-        base.set(Calendar.MINUTE, 0);
-        base.set(Calendar.SECOND, 0);
-        base.set(Calendar.MILLISECOND, 0);
-
-        List<String> times = r.times;
+        List<String> times = new ArrayList<>(r.times);
         Collections.sort(times);
-        int written = 0;
-        for (int d = 0; d <= days; d++) {
-            Calendar day = (Calendar) base.clone();
-            day.add(Calendar.DAY_OF_MONTH, d);
-            String dateKey = ChecklistStore.keyOf(day.getTimeInMillis());
-            if (!r.matchesDay(day, dateKey)) continue;
-            for (String hhmm : times) {
-                String[] parts = hhmm.split(":");
-                if (parts.length != 2) continue;
-                Calendar at = (Calendar) day.clone();
+        long now = System.currentTimeMillis();
+        int created = 0;
+        for (String hhmm : times) {
+            long existingId = ReminderStore.eventIdOf(r, dateKey, hhmm);
+            if (existingId > 0) continue; // 已存在，跳过
+
+            String[] parts = hhmm.split(":");
+            if (parts.length != 2) continue;
+            Calendar at = (Calendar) cal.clone();
+            try {
                 at.set(Calendar.HOUR_OF_DAY, Integer.parseInt(parts[0]));
                 at.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
-                long startMs = at.getTimeInMillis();
-                if (startMs <= now) continue; // 过去的时间不写（日历会立刻弹）
+            } catch (Exception e) {
+                continue;
+            }
+            long startMs = at.getTimeInMillis();
+            if (startMs <= now) continue; // 过去的时间不写（日历会立刻弹）
 
-                String title = CalendarBridge.TAG_PREFIX + t.name + " " + hhmm;
-                String desc = buildPendingDesc(c, r, dateKey);
-                long evId = CalendarBridge.writeEvent(c, title, desc, startMs, r.important);
-                if (evId > 0) {
-                    ReminderStore.putEventId(c, r.id, dateKey, hhmm, evId);
-                    written++;
-                }
+            String title = CalendarBridge.TAG_PREFIX + t.name + " " + hhmm;
+            String desc = buildPendingDesc(c, r, dateKey);
+            long evId = CalendarBridge.writeEvent(c, title, desc, startMs, r.important);
+            if (evId > 0) {
+                ReminderStore.putEventId(c, r.id, dateKey, hhmm, evId);
+                created++;
             }
         }
-        return written;
+        return created;
     }
 
-    /** App 打开 / 开机 / 每日 0:05 滚动续期：重建所有启用提醒的日程 */
-    public static void syncAll(Context c) {
+    /**
+     * v0.16: 删除某日期的所有日历事件（重置今日待办时调用）。
+     * 遍历所有提醒的 calEventMap，删除匹配 dateKey 的事件并清空映射。
+     */
+    public static void deleteEventsForDate(Context c, String dateKey) {
+        if (!CalendarBridge.hasWritePermission(c) || dateKey == null) return;
         for (ReminderStore.Reminder r : ReminderStore.load(c)) {
-            syncReminder(c, r);
+            if (r.calEventMap == null || r.calEventMap.isEmpty()) continue;
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(r.calEventMap);
+                List<Long> toDelete = new ArrayList<>();
+                List<String> toRemove = new ArrayList<>();
+                java.util.Iterator<String> it = o.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    if (key.length() >= 9 && key.substring(0, 8).equals(dateKey) && key.charAt(8) == '_') {
+                        long evId = o.optLong(key, -1);
+                        if (evId > 0) toDelete.add(evId);
+                        toRemove.add(key);
+                    }
+                }
+                if (!toDelete.isEmpty()) CalendarBridge.deleteEventsByIds(c, toDelete);
+                for (String k : toRemove) o.remove(k);
+                r.calEventMap = o.toString();
+                ReminderStore.save(c, r);
+            } catch (Exception ignored) {
+            }
         }
     }
 

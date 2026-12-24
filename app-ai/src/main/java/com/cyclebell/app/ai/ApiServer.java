@@ -5,6 +5,10 @@ import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.scheduler.ChecklistGenerator;
 import com.cyclebell.app.scheduler.ReminderScheduler;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+
 import com.cyclebell.app.spi.ApiLock;
 
 import org.json.JSONArray;
@@ -35,31 +39,55 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * 三重验证，缺一不可：
  *   1. 同一局域网：来源 IP 须为 RFC1918 私有地址（127.0.0.1 也放行，便于本机自测）
- *   2. 密钥：X-Api-Key 头或 ?key= 传入（每次「生成连接信息」重新生成）
- *   3. 会话：只在本 App 前台、凭证弹窗打开期间运行；关闭弹窗即停止
+ *   2. 密钥：X-Api-Key 头或 ?key= 传入；连续错 8 次自动关闭会话
+ *   3. 会话：用户点「接口服务」开启后持续运行，直到主动点「关闭并停止服务」；
+ *      APP 退到后台、凭证弹窗收起都不影响连接，WakeLock 保活防止系统杀后台进程
  *
- * 任何一次通过校验的请求都会让界面进入「AI 操作中」锁定态（ApiLock），
- * 防止人和 AI 同时写同一份数据；停止请求 60 秒后自动解锁。
+ * 任何一次通过校验的请求都会让界面进入「AI 操作中」锁定态（ApiLock）：
+ * 盖全屏遮罩、手机端不可操作，防止人和 AI 同时写同一份数据；停止请求 60 秒后自动解锁。
  */
 public class ApiServer {
 
     private static final int BASE_PORT = 8765;
     private static final int PORT_TRIES = 8;
+    private static final int MAX_WRONG_KEY = 8;
     private static final int MAX_HEAD = 64 * 1024;
     private static final int MAX_BODY = 128 * 1024;
 
+    /** 写在每个应答里，提示 AI 手机端此刻已锁定 */
+    private static final String LOCK_NOTE =
+            "手机端界面已锁定（防止与 AI 同时修改冲突）。请把剩余操作连续做完，不要长时间反复轮询；"
+                    + "停止请求 60 秒后手机端会自动恢复操作。";
+
+    private static ApiServer INSTANCE;
+
     private final android.content.Context app;
-    private final Runnable onChanged;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile Runnable onChanged;
 
     private volatile boolean running = false;
     private ServerSocket serverSocket;
     private Thread acceptThread;
-    private Thread unlockThread;
+    private PowerManager.WakeLock wakeLock;
+    private int wrongKey = 0;
     private int port = 0;
 
-    public ApiServer(android.content.Context c, Runnable onChanged) {
+    private ApiServer(android.content.Context c) {
         this.app = c.getApplicationContext();
-        this.onChanged = onChanged;
+    }
+
+    public static synchronized ApiServer get(android.content.Context c) {
+        if (INSTANCE == null) INSTANCE = new ApiServer(c);
+        return INSTANCE;
+    }
+
+    /** 数据被接口改动后回调（主线程），让界面列表即时刷新 */
+    public void setOnChanged(Runnable r) {
+        onChanged = r;
+    }
+
+    public boolean isRunning() {
+        return running;
     }
 
     /** 当前端口（未启动为 0） */
@@ -67,7 +95,7 @@ public class ApiServer {
         return port;
     }
 
-    /** 本机在局域网里的 IPv4 地址 */
+    /** 本机在局域网里的 IPv4 地址（优先 wlan/eth 的私有地址） */
     public static String lanIp(android.content.Context c) {
         try {
             Enumeration<NetworkInterface> nets = NetworkInterface.getNetworkInterfaces();
@@ -77,7 +105,7 @@ public class ApiServer {
                 Enumeration<InetAddress> addrs = net.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                    if (addr instanceof Inet4Address && addr.isSiteLocalAddress()) {
                         return addr.getHostAddress();
                     }
                 }
@@ -87,59 +115,83 @@ public class ApiServer {
         return "127.0.0.1";
     }
 
-    public synchronized void start() {
-        if (running) return;
+    /** 开启会话：绑定端口 + WakeLock 保活 + 允许 AiLock 上锁；失败返回 false */
+    public synchronized boolean startSession() {
+        if (running) return true;
+        stopSession();
+        ServerSocket ss = null;
+        int bound = 0;
         try {
             for (int p = BASE_PORT; p < BASE_PORT + PORT_TRIES; p++) {
                 try {
-                    serverSocket = new ServerSocket();
-                    serverSocket.setReuseAddress(true);
-                    serverSocket.bind(new InetSocketAddress(p), 4);
-                    port = p;
+                    ServerSocket cand = new ServerSocket();
+                    cand.setReuseAddress(true);
+                    cand.bind(new InetSocketAddress(p), 4);
+                    ss = cand;
+                    bound = p;
                     break;
                 } catch (IOException e) {
-                    serverSocket = null; // 被占用，试下一个
+                    // 被占用，试下一个
                 }
             }
-            if (serverSocket == null) return;
-            running = true;
-            acceptThread = new Thread(this::acceptLoop, "cyclebell-api");
-            acceptThread.setDaemon(true);
-            acceptThread.start();
-            unlockThread = new Thread(this::unlockLoop, "cyclebell-unlock");
-            unlockThread.setDaemon(true);
-            unlockThread.start();
         } catch (Exception ignored) {
         }
+        if (ss == null) return false;
+
+        serverSocket = ss;
+        port = bound;
+        wrongKey = 0;
+        running = true;
+        PowerManager pm = (PowerManager) app.getSystemService(android.content.Context.POWER_SERVICE);
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CycleBell:ApiSession");
+            wakeLock.setReferenceCounted(false);
+            wakeLock.acquire();
+        }
+        ApiLock.sessionStarted();
+        acceptThread = new Thread(this::acceptLoop, "cyclebell-api");
+        acceptThread.setDaemon(true);
+        acceptThread.start();
+        return true;
     }
 
-    public synchronized void stop() {
+    /** 停止会话：关端口、释放 WakeLock、立即解除锁定 */
+    public synchronized void stopSession() {
         running = false;
         if (serverSocket != null) {
             try { serverSocket.close(); } catch (IOException ignored) { }
             serverSocket = null;
         }
-        ApiLock.forceUnlock();
+        if (acceptThread != null) {
+            acceptThread.interrupt();
+            acceptThread = null;
+        }
+        if (wakeLock != null) {
+            try { wakeLock.release(); } catch (Exception ignored) { }
+            wakeLock = null;
+        }
+        wrongKey = 0;
+        ApiLock.sessionStopped();
     }
 
     private void acceptLoop() {
         while (running) {
-            try (Socket sock = serverSocket.accept()) {
-                sock.setSoTimeout(15000);
-                handle(sock);
+            ServerSocket ss = serverSocket;
+            if (ss == null) break;
+            try {
+                final Socket sock = ss.accept();
+                Thread t = new Thread(() -> {
+                    try (Socket s = sock) {
+                        s.setSoTimeout(15000);
+                        handle(s);
+                    } catch (Exception ignored) {
+                    }
+                }, "cyclebell-api-conn");
+                t.setDaemon(true);
+                t.start();
             } catch (IOException ignored) {
                 if (running) { /* 单次失败继续等 */ }
             }
-        }
-    }
-
-    /** 60 秒静默自动解锁轮询 */
-    private void unlockLoop() {
-        while (running) {
-            try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
-            boolean was = ApiLock.isLocked();
-            ApiLock.maybeUnlock();
-            if (was && !ApiLock.isLocked()) notifyLock(false);
         }
     }
 
@@ -155,6 +207,14 @@ public class ApiServer {
         if (parts.length < 2) return;
         String method = parts[0].toUpperCase(Locale.US);
         String rawPath = parts[1];
+        if ("OPTIONS".equals(method)) {
+            write(out, 204, "");
+            return;
+        }
+        if (!running) {
+            write(out, 503, errJson("接口已停止，请在 APP 里重新开启接口服务"));
+            return;
+        }
 
         Map<String, String> headers = new ConcurrentHashMap<>();
         String line;
@@ -198,13 +258,20 @@ public class ApiServer {
             }
         }
         ApiCredentials creds = new ApiCredentials(app);
-        if (!creds.hasKey() || !creds.currentKey().equals(key)) {
-            write(out, 401, errJson("密钥无效或已过期，请重新生成连接信息"));
+        if (!creds.hasKey() || !equalsSafe(key, creds.currentKey())) {
+            wrongKey++;
+            boolean closed = wrongKey >= MAX_WRONG_KEY;
+            if (closed) stopSession();
+            write(out, 401, errJson("密钥无效或已过期"
+                    + (closed ? "，错误次数过多，接口已自动关闭" : "，请重新生成连接信息")));
             return;
         }
+        wrongKey = 0;
 
-        ApiLock.touchRequest();
-        notifyLock(true);
+        // 三重校验全过 → 界面进入「AI 操作中」锁定态（全屏遮罩，手机端不可操作）
+        ApiLock.noteRequest(describe(method, rawPath.contains("?")
+                ? rawPath.substring(0, rawPath.indexOf('?')) : rawPath));
+        if (onChanged != null) main.post(onChanged);
 
         // 路径（去 query）
         String path = rawPath.contains("?") ? rawPath.substring(0, rawPath.indexOf('?')) : rawPath;
@@ -265,6 +332,38 @@ public class ApiServer {
         }
     }
 
+    /** 把本次请求翻成一句人话，显示在手机遮罩的「最近操作」上 */
+    private static String describe(String method, String path) {
+        if (path.endsWith("/ping")) return "AI 已连上，正在检测接口";
+        if (path.endsWith("/doc")) return "AI 正在读取接口说明";
+        String[] seg = path.split("/");
+        String res = seg.length >= 3 ? seg[2] : "";
+        boolean hasId = seg.length >= 4 && !seg[3].isEmpty();
+        String name;
+        switch (res) {
+            case "templates": name = "模板"; break;
+            case "reminders": name = "提醒"; break;
+            case "checklists": name = "清单"; break;
+            case "state": return "AI 正在读取今日概览";
+            default: return "AI 正在调用接口";
+        }
+        if ("GET".equals(method)) return hasId || res.equals("checklists")
+                ? "AI 正在读取" + name : "AI 正在读取" + name + "列表";
+        if ("POST".equals(method)) return "AI 正在写入" + name;
+        if ("PUT".equals(method)) return "AI 正在修改" + name;
+        if ("DELETE".equals(method)) return "AI 正在删除" + name;
+        return "AI 正在操作" + name;
+    }
+
+    private static boolean equalsSafe(String a, String b) {
+        if (a == null || b == null) return false;
+        int diff = a.length() ^ b.length();
+        for (int i = 0; i < Math.min(a.length(), b.length()); i++) {
+            diff |= a.charAt(i) ^ b.charAt(i);
+        }
+        return diff == 0;
+    }
+
     private static boolean isPrivateOrLoopback(String ip) {
         if ("127.0.0.1".equals(ip) || "::1".equals(ip)) return true;
         if (ip.startsWith("10.") || ip.startsWith("192.168.")) return true;
@@ -314,7 +413,7 @@ public class ApiServer {
             arr.put("GET /api/templates —— 全部模板（名称/事项/自动生成）");
             arr.put("POST /api/templates —— 新建模板（JSON：name、items[](事项名称)；待办清单由提醒驱动生成，请在提醒中关联该模板）");
             arr.put("PUT /api/templates/{id} —— 更新模板");
-            arr.put("DELETE /api/templates/{id} —— 删除模板（连带清单、提醒与日历事件）");
+            arr.put("DELETE /api/templates/{id} —— 删除模板（仅无提醒关联时可删，连带清单与日历事件）");
             arr.put("GET|POST /api/reminders —— 全部/新建提醒");
             arr.put("PUT|DELETE /api/reminders/{id} —— 更新/删除提醒");
             arr.put("GET /api/checklists?date=yyyyMMdd —— 某日清单（缺省=今天）");
@@ -502,23 +601,14 @@ public class ApiServer {
         return wrap(o);
     }
 
-    // ---------------- 锁通知 ----------------
-
-    private static java.util.List<Runnable> lockListeners = new ArrayList<>();
-
-    public static void addLockListener(Runnable l) {
-        if (l != null && !lockListeners.contains(l)) lockListeners.add(l);
-    }
-
-    private void notifyLock(boolean locked) {
-        for (Runnable l : new ArrayList<>(lockListeners)) {
-            try { l.run(); } catch (Exception ignored) { }
-        }
-    }
-
     // ---------------- HTTP ----------------
 
     private static String wrap(JSONObject o) {
+        try {
+            o.put("locked", ApiLock.isLocked());
+            o.put("lockNote", LOCK_NOTE);
+        } catch (Exception ignored) {
+        }
         return "{\"ok\":true,\"data\":" + o.toString() + "}";
     }
 

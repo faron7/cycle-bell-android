@@ -45,11 +45,16 @@ public class ChecklistGenerator {
             if (r == null || !r.enabled) continue;
             if (r.templateId <= 0) continue;
             if (!r.matchesDay(cal, dateKey)) continue;          // 按提醒的日期规则判断
-            if (!handled.add(r.templateId)) continue;           // 同模板同一天只处理一次
             TemplateStore.Template t = TemplateStore.get(c, r.templateId);
             if (t == null) continue;
-            if (ChecklistStore.of(c, t.id, dateKey) != null) continue; // 该日已生成
-            ChecklistStore.addSnapshot(c, t, dateKey);
+            // 清单：同模板同一天只生成一份（多个提醒命中不重复生成）
+            if (handled.add(r.templateId)) {
+                if (ChecklistStore.of(c, t.id, dateKey) == null) { // 该日已生成则不重复
+                    ChecklistStore.addSnapshot(c, t, dateKey);
+                }
+            }
+            // v0.16: 日历事件按提醒创建（每个提醒各自一条，不依赖 handled）
+            CalendarSync.ensureEventForDate(c, r, dateKey, cal);
         }
     }
 }

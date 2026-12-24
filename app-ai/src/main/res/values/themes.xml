@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      AI 操作锁定遮罩用的全屏 Dialog 窗口。
+      windowIsFloating=false 才能铺满全屏；背景透明（深色底由布局自己画），
+      不加系统 dim，触摸由 Dialog 窗口自己消费，手机端才真的点不动。
+    -->
+    <style name="Theme.CycleBell.ApiLock" parent="Theme.Material3.DayNight.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+</resources>

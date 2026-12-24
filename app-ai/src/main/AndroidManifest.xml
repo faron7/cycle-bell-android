@@ -2,7 +2,7 @@
 <!--
   接口版（app-ai）：在基础版全部功能之上，多一个「局域网 HTTP 接口」——
   同一 WiFi 下电脑上的 AI 可以直接增删改模板 / 清单 / 提醒。
-  接口只在 APP 处于前台时有效，且每次开启都会重新生成密钥。
+  接口在用户点「关闭并停止服务」前持续有效，不受 APP 前后台与凭证弹窗影响；AI 请求期间会盖全屏遮罩锁定手机端。
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- 接口会话期间持 WakeLock 保活，APP 退到后台也能持续响应 AI 请求 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- 检查更新：下载新版 APK 后拉起系统安装器需要（Android 8+） -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 开机自动检查更新：接收系统开机完成广播（每个开机周期只查一次） -->

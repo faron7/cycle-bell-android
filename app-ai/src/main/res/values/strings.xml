@@ -1,13 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="api_lock_text">接口版正在处理外部请求，为避免数据冲突已暂时锁定界面。停止请求 60 秒后自动解锁，也可点击下方按钮解除锁定。</string>
+    <string name="api_lock_title">AI 正在操作清单</string>
+    <string name="api_lock_text">手机端已临时锁定，避免与 AI 同时修改产生冲突\n提醒仍会照常响铃</string>
+    <string name="api_lock_last_action">最近操作</string>
+    <string name="api_lock_default_action">AI 正在通过接口操作</string>
+    <string name="api_lock_time_suffix"> · 最近一次接口请求</string>
+    <string name="api_lock_waiting">等待 AI 下一次请求…</string>
+    <string name="api_lock_hint">AI 停止请求后 %1$d 秒自动恢复手机操作；\n若现在就要用手机，点下面的按钮结束会话</string>
+    <string name="api_lock_resuming">正在恢复手机操作…</string>
+    <string name="api_lock_stop_session">结束 AI 会话，恢复手机操作</string>
+    <string name="api_lock_footer">接口服务持续运行；请保持本页面在前台（别切走、别锁屏），接口才有效</string>
     <string name="api_dialog_title">接口服务已开启 · 复制连接信息</string>
     <string name="api_copy_all">复制全部信息</string>
     <string name="api_copied">已复制</string>
     <string name="api_regenerate_key">重新生成并复制</string>
     <string name="api_key_regenerated">已重新生成并复制</string>
     <string name="api_close_stop">关闭并停止服务</string>
-    <string name="api_guide">在同一局域网下，将以下连接信息提供给 AI 客户端，即可管理模板、清单与提醒。\n关闭本窗口将停止服务，当前密钥随即失效。\n\n接口地址：http://%1$s:%2$d\n请求头 X-Api-Key：%3$s\n\n可用接口：GET /api/doc 查看完整说明。</string>
-    <string name="api_lock_btn">解除锁定</string>
-    <string name="api_lock_title">AI 操作中</string>
+    <string name="api_guide">在同一局域网下，将以下连接信息提供给 AI 客户端，即可管理模板、清单与提醒。\n服务开启后持续运行（APP 切到后台或关闭本窗口不影响连接），AI 请求期间手机端会显示「AI 操作中」遮罩不可操作，停止请求 60 秒后自动解锁；点「关闭并停止服务」才结束服务并作废密钥。\n\n接口地址：http://%1$s:%2$d\n请求头 X-Api-Key：%3$s\n\n可用接口：GET /api/doc 查看完整说明。</string>
+    <string name="api_no_lan_title">接口无法启动</string>
+    <string name="api_no_lan_msg">没有检测到局域网地址。\n\n请先连接 WiFi，再点一次按钮。\n若已连 WiFi 仍失败，可能是该 WiFi 开了「AP 隔离 / 客户端隔离」，或系统禁止了本机监听端口，换个网络再试。</string>
+    <string name="api_copied_hint">已复制。发给 AI 后请让手机停在这个界面（别切走、别锁屏），接口才有效</string>
+    <string name="api_session_stopped">接口已停止，密钥已作废</string>
+    <string name="api_back_blocked">AI 正在通过接口操作，请等它完成；急用手机就点遮罩上的「结束 AI 会话」</string>
+    <string name="api_stop_confirm_title">结束 AI 会话？</string>
+    <string name="api_stop_confirm_msg">接口服务会立刻停止、密钥作废，AI 手上还没做完的操作会失败。\n\n如果只是等 AI 一会儿，点「继续等待」即可，它会自己解锁。</string>
+    <string name="api_stop_confirm_ok">结束 AI 会话</string>
+    <string name="api_stop_confirm_cancel">继续等待</string>
+    <string name="api_stopped_toast">AI 会话已结束，手机可以正常操作了</string>
 </resources>
