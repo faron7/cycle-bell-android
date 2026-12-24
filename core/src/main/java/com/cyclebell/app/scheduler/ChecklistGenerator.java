@@ -51,9 +51,13 @@ public class ChecklistGenerator {
             // 清单：同模板同一天只生成一份（多个提醒命中不重复生成）
             if (handled.add(r.templateId)) {
                 if (ChecklistStore.of(c, t.id, dateKey) == null) { // 该日已生成则不重复
-                    if (r.type == ReminderStore.TYPE_MONTH && r.excludeCompleted && !t.items.isEmpty()) {
-                        // 月循环 + 已完成事项本月不再提醒：查同月更早日期已完成的事项
-                        Set<String> completed = ChecklistStore.findCompletedItemsInMonth(c, t.id, dateKey);
+                    // 月循环/周循环 + 已完成事项不再提醒：查同月/同周更早日期已完成的事项
+                    boolean exclude = r.excludeCompleted
+                            && (r.type == ReminderStore.TYPE_MONTH || r.type == ReminderStore.TYPE_WEEK);
+                    if (exclude && !t.items.isEmpty()) {
+                        Set<String> completed = r.type == ReminderStore.TYPE_MONTH
+                                ? ChecklistStore.findCompletedItemsInMonth(c, t.id, dateKey)
+                                : ChecklistStore.findCompletedItemsInWeek(c, t.id, dateKey);
                         if (completed.containsAll(t.items)) {
                             allCompleted.add(t.id); // 全部完成 → 跳过清单和日程
                         } else {

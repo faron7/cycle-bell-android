@@ -174,6 +174,45 @@ public class ChecklistStore {
         return completed;
     }
 
+    /** 查同一周（周一至周日）更早日期已完成的事项名（周循环 excludeCompleted 用） */
+    public static Set<String> findCompletedItemsInWeek(Context c, long templateId, String dateKey) {
+        long target = keyToMillis(dateKey);
+        if (target < 0) return new HashSet<>();
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(target);
+        int dow = cal.get(Calendar.DAY_OF_WEEK); // 1=周日..7=周六
+        int back = (dow - Calendar.MONDAY + 7) % 7; // 回到本周周一
+        cal.add(Calendar.DAY_OF_MONTH, -back);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        long weekStart = cal.getTimeInMillis();
+        long weekEnd = weekStart + 7 * 24L * 3600 * 1000;
+        Set<String> completed = new HashSet<>();
+        for (Checklist cl : load(c)) {
+            if (cl.templateId != templateId) continue;
+            long ms = keyToMillis(cl.dateKey);
+            if (ms < 0 || ms < weekStart || ms >= weekEnd) continue;
+            if (ms >= target) continue; // 只取本周更早日期
+            for (CheckItem it : cl.items) {
+                if (it.done && it.name != null && !it.name.isEmpty()) {
+                    completed.add(it.name);
+                }
+            }
+        }
+        return completed;
+    }
+
+    private static long keyToMillis(String dateKey) {
+        if (dateKey == null || dateKey.length() != 8) return -1;
+        try {
+            return new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).parse(dateKey).getTime();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     /** 按排除集生成清单（排除已完成的事项）；返回清单 ID */
     public static long addSnapshotFiltered(Context c, TemplateStore.Template t, String dateKey, Set<String> excludeNames) {
         Checklist cl = new Checklist();

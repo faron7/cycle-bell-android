@@ -81,12 +81,12 @@
     <string name="reminder_new_title">新建提醒</string>
     <string name="reminder_edit_title">编辑提醒</string>
     <string name="section_reminder_type">提醒类型</string>
+    <string name="type_day">日循环</string>
     <string name="type_week">周循环</string>
     <string name="type_month">月循环</string>
     <string name="section_week_date">重复日期</string>
     <string name="week_daily">每日</string>
-    <string name="week_selected">指定日期</string>
-    <string name="week_rest">法定休息日</string>
+        <string name="week_rest">法定休息日</string>
     <string name="week_work">工作日</string>
     <string name="week_mon">星期一</string>
     <string name="week_tue">星期二</string>
@@ -105,6 +105,9 @@
     <string name="month_end">每月最后 1 日</string>
     <string name="month_group_a">每月月初</string>
     <string name="month_group_c">每月月末</string>
+    <string name="section_week_period">重复周期</string>
+    <string name="week_select_all">全选</string>
+    <string name="week_exclude_completed">已完成事项本周不再提醒</string>
     <string name="month_exclude_completed">已完成事项本月不再提醒</string>
     <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
     <string name="btn_add_time">添加时间点</string>
@@ -118,7 +121,7 @@
     <string name="err_too_many_times">最多支持 5 个提醒时间点</string>
     <string name="err_dup_time">时间点 %1$s 已存在，请勿重复添加</string>
     <string name="err_dup_time_pick">该时间点已存在，请选择其他时间</string>
-    <string name="err_weekdays_empty">请至少选择一个星期选项</string>
+    <string name="err_weekdays_empty">周循环请至少选择一个星期（可点「全选」）</string>
     <string name="err_select_template">请选择模板</string>
     <string name="saved_and_synced">已保存并同步日历日程</string>
     <string name="confirm_reset_reminder_msg">所有选项将恢复为默认值。</string>

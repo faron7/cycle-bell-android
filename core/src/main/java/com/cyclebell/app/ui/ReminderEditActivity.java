@@ -47,15 +47,16 @@ public class ReminderEditActivity extends AppCompatActivity {
     private final CheckBox[] weekBoxes = new CheckBox[7];
 
     private RadioGroup rgType, rgWeekMode;
-    private LinearLayout llWeek, llMonth, llWeekdays, timeRows;
+    private LinearLayout llDay, llWeek, llMonth, timeRows;
     private Spinner spTemplate;
     private MaterialSwitch switchImportant, switchEnabled;
     private TextView tvPageTitle;
     private Button btnReset, btnDelete;
+    private CheckBox cbWeekAll;
     private CheckBox cbMonthMid;
     private CheckBox cbMonthStart, cbMonthFirst3, cbMonthFirst5;
     private CheckBox cbMonthLast5, cbMonthLast3, cbMonthEnd;
-    private CheckBox cbExcludeCompleted;
+    private CheckBox cbExcludeCompletedWeek, cbExcludeCompletedMonth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +71,10 @@ public class ReminderEditActivity extends AppCompatActivity {
 
         rgType = findViewById(R.id.rgType);
         rgWeekMode = findViewById(R.id.rgWeekMode);
+        llDay = findViewById(R.id.llDay);
+        llWeek = findViewById(R.id.llWeek);
+        llMonth = findViewById(R.id.llMonth);
+        cbWeekAll = findViewById(R.id.cbWeekAll);
         cbMonthMid = findViewById(R.id.cbMonthMid);
         cbMonthStart = findViewById(R.id.cbMonthStart);
         cbMonthFirst3 = findViewById(R.id.cbMonthFirst3);
@@ -77,10 +82,8 @@ public class ReminderEditActivity extends AppCompatActivity {
         cbMonthLast5 = findViewById(R.id.cbMonthLast5);
         cbMonthLast3 = findViewById(R.id.cbMonthLast3);
         cbMonthEnd = findViewById(R.id.cbMonthEnd);
-        cbExcludeCompleted = findViewById(R.id.cbExcludeCompleted);
-        llWeek = findViewById(R.id.llWeek);
-        llMonth = findViewById(R.id.llMonth);
-        llWeekdays = findViewById(R.id.llWeekdays);
+        cbExcludeCompletedWeek = findViewById(R.id.cbExcludeCompletedWeek);
+        cbExcludeCompletedMonth = findViewById(R.id.cbExcludeCompletedMonth);
         timeRows = findViewById(R.id.timeRows);
         spTemplate = findViewById(R.id.spTemplate);
         switchImportant = findViewById(R.id.switchImportant);
@@ -119,11 +122,15 @@ public class ReminderEditActivity extends AppCompatActivity {
         spTemplate.setAdapter(adapter);
 
         // 回填
-        rgType.check(existing.type == ReminderStore.TYPE_MONTH ? R.id.rbMonth : R.id.rbWeek);
+        rgType.check(existing.type == ReminderStore.TYPE_MONTH ? R.id.rbMonth
+                : existing.type == ReminderStore.TYPE_WEEK ? R.id.rbWeek : R.id.rbDay);
         int wm = existing.weekMode;
-        rgWeekMode.check(wm == ReminderStore.WEEK_SELECTED ? R.id.rbSelected
-                : wm == ReminderStore.WEEK_REST ? R.id.rbRest
+        rgWeekMode.check(wm == ReminderStore.WEEK_REST ? R.id.rbRest
                 : wm == ReminderStore.WEEK_WORK ? R.id.rbWork : R.id.rbDaily);
+        // 周循环回填：全选状态 + 各星期勾选
+        int wd = existing.weekdays;
+        cbWeekAll.setChecked(wd == 0x7F);
+        for (int i = 0; i < 7; i++) weekBoxes[i].setChecked((wd & (1 << i)) != 0);
         // 月循环回填：A组三选一（只保留第一个匹配的 bit）；C组同理
         int mm = existing.monthModes;
         boolean aSet = false, cSet = false;
@@ -134,8 +141,8 @@ public class ReminderEditActivity extends AppCompatActivity {
         if (!cSet && (mm & (1 << ReminderStore.MONTH_LAST5)) != 0) { cbMonthLast5.setChecked(true); cSet = true; }
         if (!cSet && (mm & (1 << ReminderStore.MONTH_LAST3)) != 0) { cbMonthLast3.setChecked(true); cSet = true; }
         if (!cSet && (mm & (1 << ReminderStore.MONTH_END)) != 0) { cbMonthEnd.setChecked(true); cSet = true; }
-        cbExcludeCompleted.setChecked(existing.excludeCompleted);
-        for (int i = 0; i < 7; i++) weekBoxes[i].setChecked((existing.weekdays & (1 << i)) != 0);
+        cbExcludeCompletedWeek.setChecked(existing.excludeCompleted && existing.type == ReminderStore.TYPE_WEEK);
+        cbExcludeCompletedMonth.setChecked(existing.excludeCompleted && existing.type == ReminderStore.TYPE_MONTH);
         switchImportant.setChecked(existing.important);
         switchEnabled.setChecked(existing.enabled);
         for (String t : existing.times) addTimeRow(t, false);
@@ -148,8 +155,23 @@ public class ReminderEditActivity extends AppCompatActivity {
         }
         spTemplate.setSelection(sel);
 
-        rgType.setOnCheckedChangeListener((g, id) -> syncTypeVisibility());
-        rgWeekMode.setOnCheckedChangeListener((g, id) -> syncWeekModeVisibility());
+        rgType.setOnCheckedChangeListener((g, id) -> {
+            // 切换类型时保留各类型自己的 excludeCompleted 勾选状态
+            syncTypeVisibility();
+        });
+
+        // 周循环全选：勾选全选 → 周一至周日全选；取消全选 → 全部取消
+        cbWeekAll.setOnCheckedChangeListener((v, checked) -> {
+            for (CheckBox cb : weekBoxes) cb.setChecked(checked);
+        });
+        // 单个星期变化时同步全选框状态（全部勾选时才勾选全选）
+        for (CheckBox cb : weekBoxes) {
+            cb.setOnCheckedChangeListener((v, checked) -> {
+                boolean all = true;
+                for (CheckBox c : weekBoxes) if (!c.isChecked()) { all = false; break; }
+                cbWeekAll.setChecked(all);
+            });
+        }
 
         // A组三选一：选中一个时清空同组其他两个
         cbMonthStart.setOnCheckedChangeListener((v, checked) -> {
@@ -174,7 +196,6 @@ public class ReminderEditActivity extends AppCompatActivity {
         });
 
         syncTypeVisibility();
-        syncWeekModeVisibility();
 
         findViewById(R.id.btnAddTime).setOnClickListener(v -> pickTime(-1));
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
@@ -183,14 +204,10 @@ public class ReminderEditActivity extends AppCompatActivity {
     }
 
     private void syncTypeVisibility() {
-        boolean month = rgType.getCheckedRadioButtonId() == R.id.rbMonth;
-        llWeek.setVisibility(month ? View.GONE : View.VISIBLE);
-        llMonth.setVisibility(month ? View.VISIBLE : View.GONE);
-    }
-
-    private void syncWeekModeVisibility() {
-        llWeekdays.setVisibility(rgWeekMode.getCheckedRadioButtonId() == R.id.rbSelected
-                ? View.VISIBLE : View.GONE);
+        int id = rgType.getCheckedRadioButtonId();
+        llDay.setVisibility(id == R.id.rbDay ? View.VISIBLE : View.GONE);
+        llWeek.setVisibility(id == R.id.rbWeek ? View.VISIBLE : View.GONE);
+        llMonth.setVisibility(id == R.id.rbMonth ? View.VISIBLE : View.GONE);
     }
 
     /** 添加或编辑一个时间点（-1=新增）；24 小时制，最多 5 个不重复 */
@@ -267,11 +284,11 @@ public class ReminderEditActivity extends AppCompatActivity {
 
         ReminderStore.Reminder r = new ReminderStore.Reminder();
         r.id = editingId;
-        r.type = (rgType.getCheckedRadioButtonId() == R.id.rbMonth)
-                ? ReminderStore.TYPE_MONTH : ReminderStore.TYPE_WEEK;
+        int typeId = rgType.getCheckedRadioButtonId();
+        r.type = typeId == R.id.rbMonth ? ReminderStore.TYPE_MONTH
+                : typeId == R.id.rbWeek ? ReminderStore.TYPE_WEEK : ReminderStore.TYPE_DAY;
         int wmId = rgWeekMode.getCheckedRadioButtonId();
-        r.weekMode = wmId == R.id.rbSelected ? ReminderStore.WEEK_SELECTED
-                : wmId == R.id.rbRest ? ReminderStore.WEEK_REST
+        r.weekMode = wmId == R.id.rbRest ? ReminderStore.WEEK_REST
                 : wmId == R.id.rbWork ? ReminderStore.WEEK_WORK : ReminderStore.WEEK_DAILY;
         int monthModes = 0;
         if (cbMonthStart.isChecked()) monthModes |= (1 << ReminderStore.MONTH_START);
@@ -285,7 +302,7 @@ public class ReminderEditActivity extends AppCompatActivity {
         r.holidayMode = ReminderStore.HOLIDAY_NONE;   // 节假日设置已移除，法定休息日/工作日由重复日期选项控制
         int mask = 0;
         for (int i = 0; i < 7; i++) if (weekBoxes[i].isChecked()) mask |= (1 << i);
-        if (r.type == ReminderStore.TYPE_WEEK && r.weekMode == ReminderStore.WEEK_SELECTED && mask == 0) {
+        if (r.type == ReminderStore.TYPE_WEEK && mask == 0) {
             Toast.makeText(this, R.string.err_weekdays_empty, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -300,7 +317,8 @@ public class ReminderEditActivity extends AppCompatActivity {
         r.templateId = templates.get(pos - 1).id;
         r.important = switchImportant.isChecked();
         r.enabled = switchEnabled.isChecked();
-        r.excludeCompleted = cbExcludeCompleted.isChecked();
+        r.excludeCompleted = r.type == ReminderStore.TYPE_WEEK ? cbExcludeCompletedWeek.isChecked()
+                : r.type == ReminderStore.TYPE_MONTH ? cbExcludeCompletedMonth.isChecked() : false;
         // 保留已有日历事件映射，由 syncReminder 决定先删旧再写新
         ReminderStore.Reminder old = ReminderStore.get(this, r.id);
         if (old != null) r.calEventMap = old.calEventMap;
@@ -317,24 +335,25 @@ public class ReminderEditActivity extends AppCompatActivity {
                 .setTitle(R.string.confirm_reset_title)
                 .setMessage(R.string.confirm_reset_reminder_msg)
                 .setPositiveButton(R.string.btn_reset, (d, w) -> {
-                    rgType.check(R.id.rbWeek);
+                    rgType.check(R.id.rbDay);
                     rgWeekMode.check(R.id.rbDaily);
-                    cbMonthStart.setChecked(true);
+                    cbWeekAll.setChecked(false);
+                    for (CheckBox cb : weekBoxes) cb.setChecked(false);
+                    cbMonthStart.setChecked(false);
                     cbMonthFirst3.setChecked(false);
                     cbMonthFirst5.setChecked(false);
                     cbMonthMid.setChecked(false);
                     cbMonthLast5.setChecked(false);
                     cbMonthLast3.setChecked(false);
                     cbMonthEnd.setChecked(false);
-                    cbExcludeCompleted.setChecked(true);
-                    for (CheckBox cb : weekBoxes) cb.setChecked(false);
+                    cbExcludeCompletedWeek.setChecked(true);
+                    cbExcludeCompletedMonth.setChecked(true);
                     times.clear();
                     renderTimeRows();
                     spTemplate.setSelection(0);
                     switchImportant.setChecked(true);
                     switchEnabled.setChecked(true);
                     syncTypeVisibility();
-                    syncWeekModeVisibility();
                     Toast.makeText(this, R.string.reset_success, Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.btn_cancel, null)

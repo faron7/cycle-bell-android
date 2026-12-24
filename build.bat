@@ -8,7 +8,7 @@ rem    dist\CycleBell-AI-v<VER>.apk      AI API version
 rem  version also lives in build.gradle ext
 rem ============================================================
 setlocal
-set VER=0.23
+set VER=0.25
 if exist "%~dp0local.bat" call "%~dp0local.bat"
 if not defined GRADLE set "GRADLE=gradle.bat"
 if not defined GHOME set "GHOME=%USERPROFILE%\.gradle"

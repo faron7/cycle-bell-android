@@ -296,9 +296,23 @@ public class ApiServer {
                 resp = saveTemplate(body, false, id);
             } else if ("DELETE".equals(method) && path.matches("/api/templates/\\d+")) {
                 long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
-                ReminderScheduler.removeTemplate(app, id);
-                TemplateStore.delete(app, id);
-                resp = okJson("模板已删除");
+                if (TemplateStore.get(app, id) == null) {
+                    code = 404;
+                    resp = errJson("模板不存在：" + id);
+                } else {
+                    int linked = 0;
+                    for (ReminderStore.Reminder r : ReminderStore.load(app)) {
+                        if (r.templateId == id) linked++;
+                    }
+                    if (linked > 0) {
+                        code = 409;
+                        resp = errJson("该模板正被 " + linked + " 条提醒关联，无法删除；请先删除或修改关联提醒");
+                    } else {
+                        ReminderScheduler.removeTemplate(app, id);
+                        TemplateStore.delete(app, id);
+                        resp = okJson("模板已删除");
+                    }
+                }
             } else if ("GET".equals(method) && path.equals("/api/reminders")) {
                 resp = remindersJson();
             } else if ("POST".equals(method) && path.equals("/api/reminders")) {
@@ -308,8 +322,13 @@ public class ApiServer {
                 resp = saveReminder(body, false, id);
             } else if ("DELETE".equals(method) && path.matches("/api/reminders/\\d+")) {
                 long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
-                ReminderScheduler.removeReminder(app, id);
-                resp = okJson("提醒已删除");
+                if (ReminderStore.get(app, id) == null) {
+                    code = 404;
+                    resp = errJson("提醒不存在：" + id);
+                } else {
+                    ReminderScheduler.removeReminder(app, id);
+                    resp = okJson("提醒已删除");
+                }
             } else if ("GET".equals(method) && path.equals("/api/checklists")) {
                 resp = checklistsJson(parseQuery(rawPath).get("date"));
             } else if ("POST".equals(method) && path.equals("/api/checklists")) {
@@ -317,11 +336,22 @@ public class ApiServer {
             } else if ("POST".equals(method) && path.matches("/api/checklists/\\d+/toggle")) {
                 String[] seg = path.split("/");
                 long clId = Long.parseLong(seg[3]);
-                JSONObject bodyObj = body.length == 0 ? new JSONObject() : new JSONObject(new String(body, StandardCharsets.UTF_8));
-                int index = bodyObj.optInt("index", -1);
-                boolean done = bodyObj.optBoolean("done", true);
-                ChecklistStore.toggleItem(app, clId, index, done);
-                resp = okJson("已更新");
+                ChecklistStore.Checklist cl = ChecklistStore.get(app, clId);
+                if (cl == null) {
+                    code = 404;
+                    resp = errJson("清单不存在：" + clId);
+                } else {
+                    JSONObject bodyObj = body.length == 0 ? new JSONObject() : new JSONObject(new String(body, StandardCharsets.UTF_8));
+                    int index = bodyObj.optInt("index", -1);
+                    boolean done = bodyObj.optBoolean("done", true);
+                    if (cl.items == null || index < 0 || index >= cl.items.size()) {
+                        code = 400;
+                        resp = errJson("事项序号无效：" + index + "（有效范围 0–" + Math.max(0, (cl.items == null ? 0 : cl.items.size()) - 1) + "）");
+                    } else {
+                        ChecklistStore.toggleItem(app, clId, index, done);
+                        resp = okJson("已更新");
+                    }
+                }
             } else if ("GET".equals(method) && path.equals("/api/state")) {
                 resp = stateJson();
             } else {
@@ -417,19 +447,20 @@ public class ApiServer {
             arr.put("GET /api/doc —— 本说明");
             arr.put("GET /api/templates —— 全部模板（名称/事项/自动生成）");
             arr.put("POST /api/templates —— 新建模板（JSON：name、items[](事项名称)；待办清单由提醒驱动生成，请在提醒中关联该模板）");
-            arr.put("PUT /api/templates/{id} —— 更新模板");
-            arr.put("DELETE /api/templates/{id} —— 删除模板（仅无提醒关联时可删，连带清单与日历事件）");
+            arr.put("PUT /api/templates/{id} —— 更新模板（{id} 必须已存在；新建请用 POST）");
+            arr.put("DELETE /api/templates/{id} —— 删除模板（仅无提醒关联时可删；已生成的清单与日历日程保留）");
             arr.put("GET|POST /api/reminders —— 全部/新建提醒");
-            arr.put("PUT|DELETE /api/reminders/{id} —— 更新/删除提醒");
+            arr.put("PUT|DELETE /api/reminders/{id} —— 更新/删除提醒（PUT 的 {id} 必须已存在；新建请用 POST）");
             arr.put("GET /api/checklists?date=yyyyMMdd —— 某日清单（缺省=今天）");
             arr.put("POST /api/checklists —— 生成清单（JSON：templateId、date(yyyyMMdd，缺省=今天)）");
             arr.put("POST /api/checklists/{id}/toggle —— 勾选事项（JSON：index、done；会自动同步系统日程描述）");
             arr.put("GET /api/state —— 今日概览");
             o.put("endpoints", arr);
-            o.put("reminders格式", "type(0=周循环,1=月循环)、weekMode(0=每日,1=指定星期,2=法定休息日,3=工作日)、"
-                    + "weekdays(bit0=星期一..bit6=星期日)、monthModes(bitmask:bit0=每月1日,bit1=前3日,bit2=前5日,bit3=15日,bit4=最后5日,bit5=最后3日,bit6=最后1日)、"
+            o.put("reminders格式", "type(0=日循环,1=周循环,2=月循环)、weekMode(0=每日,2=法定休息日,3=工作日，仅日循环用)、"
+                    + "weekdays(周循环用bitmask:bit0=星期一..bit6=星期日)、monthModes(月循环用bitmask:bit0=每月1日,bit1=前3日,bit2=前5日,bit3=15日,bit4=最后5日,bit5=最后3日,bit6=最后1日)、"
                     + "holidayMode(0=不限制,1=法定休息日不提醒,2=仅法定休息日提醒)、"
-                    + "times[](HH:mm,最多5个不重复)、templateId、important、enabled");
+                    + "times[](HH:mm,时 00–23/分 00–59,最多5个不重复)、templateId、important、enabled、"
+                    + "excludeCompleted(周循环=已完成事项本周不再提醒/月循环=已完成事项本月不再提醒,默认 true)");
             o.put("note", "任何增删改请求会让手机端进入「AI 操作中」锁定态（防并发写冲突），60 秒无请求自动解锁。");
         } catch (Exception e) { }
         return wrap(o);
@@ -464,8 +495,12 @@ public class ApiServer {
         try {
             JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
             TemplateStore.Template t = new TemplateStore.Template();
-            if (!create) t.id = id;
-            t.name = o.optString("name", "");
+            if (!create) {
+                if (TemplateStore.get(app, id) == null) return errJson("模板不存在：" + id);
+                t.id = id;
+            }
+            t.name = o.optString("name", "").trim();
+            if (t.name.isEmpty()) return errJson("模板名称不能为空");
             JSONArray items = o.optJSONArray("items");
             t.items = new ArrayList<>();
             if (items != null) for (int i = 0; i < items.length(); i++) t.items.add(items.getString(i));
@@ -509,9 +544,15 @@ public class ApiServer {
     private String saveReminder(byte[] body, boolean create, long id) {
         try {
             JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
+            if (!create && ReminderStore.get(app, id) == null) {
+                return errJson("提醒不存在：" + id);
+            }
             ReminderStore.Reminder r = new ReminderStore.Reminder();
             r.id = create ? 0 : id;
-            r.type = o.optInt("type", ReminderStore.TYPE_WEEK);
+            r.type = o.optInt("type", ReminderStore.TYPE_DAY);
+            if (r.type < ReminderStore.TYPE_DAY || r.type > ReminderStore.TYPE_MONTH) {
+                return errJson("提醒类型无效：" + r.type + "（0=日循环，1=周循环，2=月循环）");
+            }
             r.weekMode = o.optInt("weekMode", ReminderStore.WEEK_DAILY);
             r.weekdays = o.optInt("weekdays", 0);
             if (o.has("monthModes")) r.monthModes = o.optInt("monthModes", 1 << ReminderStore.MONTH_START); else { int old = o.optInt("monthMode", 0); r.monthModes = (old == 1) ? (1 << ReminderStore.MONTH_MID) : (old == 2) ? (1 << ReminderStore.MONTH_END) : (1 << ReminderStore.MONTH_START); };
@@ -523,13 +564,19 @@ public class ApiServer {
             java.util.Set<String> seen = new java.util.HashSet<>();
             if (ts != null) for (int i = 0; i < ts.length() && r.times.size() < 5; i++) {
                 String t = ts.getString(i);
-                if (t.matches("\\d{2}:\\d{2}") && seen.add(t)) r.times.add(t);
+                if (!isValidHhmm(t)) {
+                    return errJson("提醒时间无效：" + t + "（应为 HH:mm，时 00–23、分 00–59）");
+                }
+                if (seen.add(t)) r.times.add(t);
             }
             if ((r.weekMode == ReminderStore.WEEK_REST && r.holidayMode == ReminderStore.HOLIDAY_WORK)
                     || (r.weekMode == ReminderStore.WEEK_WORK && r.holidayMode == ReminderStore.HOLIDAY_REST)) {
                 return errJson("重复日期与节假日设置冲突，请调整后再保存");
             }
             if (r.times.isEmpty()) return errJson("请至少填写一个提醒时间点（HH:mm）");
+            if (r.type == ReminderStore.TYPE_WEEK && r.weekdays == 0) {
+                return errJson("周循环至少选择一个星期（周一至周日）");
+            }
             if (TemplateStore.get(app, r.templateId) == null) return errJson("模板不存在：" + r.templateId);
             ReminderStore.Reminder old = ReminderStore.get(app, r.id);
             if (old != null) r.calEventMap = old.calEventMap;
@@ -539,6 +586,14 @@ public class ApiServer {
         } catch (Exception e) {
             return errJson("提醒数据格式错误：" + e.getMessage());
         }
+    }
+
+    /** 校验 HH:mm 格式且小时 00–23、分钟 00–59 */
+    private static boolean isValidHhmm(String t) {
+        if (t == null || !t.matches("\\d{2}:\\d{2}")) return false;
+        int h = Integer.parseInt(t.substring(0, 2));
+        int m = Integer.parseInt(t.substring(3, 5));
+        return h >= 0 && h <= 23 && m >= 0 && m <= 59;
     }
 
     private String checklistsJson(String date) {

@@ -31,15 +31,17 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="8dp">
+            <RadioButton android:id="@+id/rbDay" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/type_day" android:checked="true" />
             <RadioButton android:id="@+id/rbWeek" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/type_week" android:checked="true" />
+                android:layout_marginStart="24dp" android:text="@string/type_week" />
             <RadioButton android:id="@+id/rbMonth" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginStart="24dp" android:text="@string/type_month" />
         </RadioGroup>
 
-        <!-- 周循环 -->
+        <!-- 日循环：按日类型（每日/工作日/法定休息日），无指定星期 -->
         <LinearLayout
-            android:id="@+id/llWeek"
+            android:id="@+id/llDay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -59,32 +61,40 @@
                     android:text="@string/week_work" />
                 <RadioButton android:id="@+id/rbRest" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="@string/week_rest" />
-                <RadioButton android:id="@+id/rbSelected" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/week_selected" />
             </RadioGroup>
+        </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/llWeekdays"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"
-                android:background="@drawable/bg_badge"
-                android:padding="12dp"
-                android:layout_marginTop="8dp">
+        <!-- 周循环：全选 + 周一至周日多选 -->
+        <LinearLayout
+            android:id="@+id/llWeek"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:layout_marginTop="16dp">
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <CheckBox android:id="@+id/cbMon" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_mon" android:textColor="#FFFFFF" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbTue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_tue" android:textColor="#FFFFFF" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbWed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_wed" android:textColor="#FFFFFF" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbThu" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_thu" android:textColor="#FFFFFF" android:textSize="13sp" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <CheckBox android:id="@+id/cbFri" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_fri" android:textColor="#FFFFFF" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbSat" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sat" android:textColor="#FFFFFF" android:textSize="13sp" />
-                    <CheckBox android:id="@+id/cbSun" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sun" android:textColor="#FFFFFF" android:textSize="13sp" />
-                </LinearLayout>
+            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/section_week_period" />
+            <CheckBox android:id="@+id/cbWeekAll" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/week_select_all" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:layout_marginTop="4dp">
+                <CheckBox android:id="@+id/cbMon" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_mon" android:textSize="13sp" />
+                <CheckBox android:id="@+id/cbTue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_tue" android:textSize="13sp" />
+                <CheckBox android:id="@+id/cbWed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_wed" android:textSize="13sp" />
+                <CheckBox android:id="@+id/cbThu" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_thu" android:textSize="13sp" />
             </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:layout_marginTop="4dp">
+                <CheckBox android:id="@+id/cbFri" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_fri" android:textSize="13sp" />
+                <CheckBox android:id="@+id/cbSat" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sat" android:textSize="13sp" />
+                <CheckBox android:id="@+id/cbSun" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/week_sun" android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- 已完成事项本周不再提醒（默认勾选） -->
+            <CheckBox android:id="@+id/cbExcludeCompletedWeek" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="@string/week_exclude_completed" android:checked="true" />
         </LinearLayout>
 
         <!-- 月循环 -->
@@ -115,7 +125,7 @@
                 android:text="@string/month_end" />
 
             <!-- 已完成事项本月不再提醒（默认勾选） -->
-            <CheckBox android:id="@+id/cbExcludeCompleted" android:layout_width="match_parent" android:layout_height="wrap_content"
+            <CheckBox android:id="@+id/cbExcludeCompletedMonth" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:text="@string/month_exclude_completed" android:checked="true" />
         </LinearLayout>
 

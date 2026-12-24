@@ -32,8 +32,9 @@ import java.util.List;
  */
 public class ReminderStore {
 
-    public static final int TYPE_WEEK = 0;
-    public static final int TYPE_MONTH = 1;
+    public static final int TYPE_DAY = 0;     // 日循环（每日/工作日/法定休息日）
+    public static final int TYPE_WEEK = 1;   // 周循环（全选 + 周一至周日多选）
+    public static final int TYPE_MONTH = 2;   // 月循环（7 个选项多选）
 
     public static final int WEEK_DAILY = 0;    // 每日
     public static final int WEEK_SELECTED = 1; // 指定星期
@@ -56,7 +57,7 @@ public class ReminderStore {
 
     public static class Reminder {
         public long id;
-        public int type = TYPE_WEEK;
+        public int type = TYPE_DAY;
         public int weekMode = WEEK_DAILY;
         public int weekdays = 0;                       // bit0=周一 .. bit6=周日
         public int monthModes = 1 << MONTH_START;       // bitmask: bit0=每月1日,bit1=前3日,bit2=前5日,bit3=15日,bit4=最后5日,bit5=最后3日,bit6=最后1日
@@ -83,14 +84,12 @@ public class ReminderStore {
                 if ((monthModes & (1 << MONTH_LAST3)) != 0 && day >= max - 2 && day <= max) return true;
                 if ((monthModes & (1 << MONTH_END)) != 0 && day == max) return true;
                 return false;
+            } else if (type == TYPE_WEEK) {
+                int dow = c.get(Calendar.DAY_OF_WEEK); // 1=星期日..7=星期六
+                int idx = (dow == Calendar.SUNDAY) ? 6 : dow - 2;
+                hit = (weekdays & (1 << idx)) != 0;
             } else {
                 switch (weekMode) {
-                    case WEEK_SELECTED: {
-                        int dow = c.get(Calendar.DAY_OF_WEEK); // 1=星期日..7=星期六
-                        int idx = (dow == Calendar.SUNDAY) ? 6 : dow - 2;
-                        hit = (weekdays & (1 << idx)) != 0;
-                        break;
-                    }
                     case WEEK_REST: hit = HolidayUtil.isRestDay(dateKey); break;
                     case WEEK_WORK: hit = HolidayUtil.isWorkDay(dateKey); break;
                     default: hit = true; break;
@@ -119,19 +118,19 @@ public class ReminderStore {
                 if (first) sb.append("（未选择）");
                 return sb.toString();
             }
-            switch (weekMode) {
-                case WEEK_SELECTED: {
-                    if (weekdays == 0) return "未选择星期";
-                    if (weekdays == 0x7F) return "每日";
-                    StringBuilder sb = new StringBuilder("每星期");
-                    for (int i = 0; i < 7; i++) {
-                        if ((weekdays & (1 << i)) != 0) {
-                            if (sb.length() > 3) sb.append("、");
-                            sb.append(WEEK_NAMES[i].substring(2));
-                        }
+            if (type == TYPE_WEEK) {
+                if (weekdays == 0) return "未选择星期";
+                if (weekdays == 0x7F) return "每日";
+                StringBuilder sb = new StringBuilder("每星期");
+                for (int i = 0; i < 7; i++) {
+                    if ((weekdays & (1 << i)) != 0) {
+                        if (sb.length() > 3) sb.append("、");
+                        sb.append(WEEK_NAMES[i].substring(2));
                     }
-                    return sb.toString();
                 }
+                return sb.toString();
+            }
+            switch (weekMode) {
                 case WEEK_REST: return "法定休息日";
                 case WEEK_WORK: return "工作日";
                 default: return "每日";
@@ -172,6 +171,7 @@ public class ReminderStore {
     private static final String FILE = "reminders.json";
     private static final String PREFS = "reminder_store_meta";
     private static final String K_MIGRATED = "migrated_from_templates_v03";
+    private static final String K_MIGRATED_TYPE = "migrated_type_v025";
 
     public static File file(Context c) {
         return new File(c.getFilesDir(), FILE);
@@ -179,6 +179,7 @@ public class ReminderStore {
 
     public static List<Reminder> load(Context c) {
         migrateIfNeeded(c);
+        migrateTypeV25(c);
         File f = file(c);
         List<Reminder> list = new ArrayList<>();
         if (!f.exists()) return list;
@@ -301,10 +302,14 @@ public class ReminderStore {
             for (TemplateStore.Reminder old : t.reminders) {
                 Reminder r = new Reminder();
                 r.id = nextId++;
-                r.type = TYPE_WEEK;
-                r.weekMode = (old.weekday == 0) ? WEEK_DAILY : WEEK_SELECTED;
-                r.weekdays = (old.weekday == 0) ? 0x7F
-                        : (old.weekday == Calendar.SUNDAY ? (1 << 6) : (1 << (old.weekday - 2)));
+                if (old.weekday == 0) {
+                    r.type = TYPE_DAY;
+                    r.weekMode = WEEK_DAILY;
+                    r.weekdays = 0x7F;
+                } else {
+                    r.type = TYPE_WEEK;
+                    r.weekdays = (old.weekday == Calendar.SUNDAY ? (1 << 6) : (1 << (old.weekday - 2)));
+                }
                 r.monthModes = 1 << MONTH_START;
                 r.times.add(String.format("%02d:%02d", old.hour, old.minute));
                 r.templateId = t.id;
@@ -315,6 +320,44 @@ public class ReminderStore {
             }
         }
         save(c, out);
+    }
+
+    /**
+     * v0.25 类型迁移（一次性）：旧 type 0=周循环 → 0=日循环（weekMode=SELECTED 的转为 1=周循环保留星期选择）；
+     * 旧 type 1=月循环 → 2=月循环。新数据 type 只取 0/1/2，迁移后不再重复执行。
+     */
+    private static void migrateTypeV25(Context c) {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp.getBoolean(K_MIGRATED_TYPE, false)) return;
+        File f = file(c);
+        if (!f.exists()) { sp.edit().putBoolean(K_MIGRATED_TYPE, true).apply(); return; }
+        try {
+            byte[] buf = new byte[(int) f.length()];
+            int off = 0, r;
+            try (FileInputStream in = new FileInputStream(f)) {
+                while (off < buf.length && (r = in.read(buf, off, buf.length - off)) > 0) off += r;
+            }
+            JSONArray arr = new JSONArray(new String(buf, 0, off, StandardCharsets.UTF_8));
+            JSONArray out = new JSONArray();
+            boolean changed = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                int t = o.optInt("type", 0);
+                if (t == 1) {
+                    o.put("type", TYPE_MONTH); changed = true;
+                } else if (t == 0 && o.optInt("weekMode", 0) == WEEK_SELECTED) {
+                    o.put("type", TYPE_WEEK); changed = true;
+                }
+                out.put(o);
+            }
+            if (changed) {
+                try (FileOutputStream fos = new FileOutputStream(f)) {
+                    fos.write(out.toString().getBytes(StandardCharsets.UTF_8));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        sp.edit().putBoolean(K_MIGRATED_TYPE, true).apply();
     }
 
     /** 从 calEventMap 取出某日期某时间对应的日历事件 ID */
