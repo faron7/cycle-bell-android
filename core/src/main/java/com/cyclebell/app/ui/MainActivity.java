@@ -90,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         ChecklistGenerator.ensureTodayGenerated(this);
-        if (ApiBridges.get() != null) ApiBridges.get().onHostResume(this);
+        HeaderBar.onResume(this);
         refresh();
     }
 
@@ -103,7 +103,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (ApiBridges.get() != null) ApiBridges.get().onHostPause(this);
+        HeaderBar.onPause(this);
     }
 
     @Override

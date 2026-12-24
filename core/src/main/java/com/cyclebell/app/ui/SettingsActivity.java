@@ -70,6 +70,18 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        HeaderBar.onResume(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        HeaderBar.onPause(this);
+    }
+
+    @Override
     protected void onDestroy() {
         HolidayUtil.saveCustom(this, restDays, workDays);
         super.onDestroy();

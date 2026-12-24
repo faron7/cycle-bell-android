@@ -50,7 +50,14 @@ public class ReminderListActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        HeaderBar.onResume(this);
         refresh();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        HeaderBar.onPause(this);
     }
 
     private void refresh() {

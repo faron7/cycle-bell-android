@@ -50,6 +50,20 @@ public class HeaderBar {
         }
     }
 
+    /** 在 Activity onResume 中调用：更新 API 桥 host + 补遮罩 */
+    public static void onResume(Activity activity) {
+        if (ApiBridges.get() != null) {
+            ApiBridges.get().onHostResume(activity);
+        }
+    }
+
+    /** 在 Activity onPause 中调用：撤遮罩防泄漏 */
+    public static void onPause(Activity activity) {
+        if (ApiBridges.get() != null) {
+            ApiBridges.get().onHostPause(activity);
+        }
+    }
+
     /** 关于弹窗：版本信息、项目主页、检查更新、开源许可 */
     private static void showAbout(Activity activity) {
         View box = activity.getLayoutInflater().inflate(R.layout.dialog_about, null);

@@ -375,6 +375,18 @@ public class ReminderEditActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        HeaderBar.onResume(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        HeaderBar.onPause(this);
+    }
+
+    @Override
     public void onBackPressed() {
         if (ApiBridges.get() != null && ApiBridges.get().blockBack(this)) return;
         super.onBackPressed();
