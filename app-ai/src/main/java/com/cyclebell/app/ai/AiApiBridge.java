@@ -99,13 +99,15 @@ public class AiApiBridge implements ApiBridge {
         return ApiLock.isLocked();
     }
 
-    /** 连接凭证弹窗：启动服务 + 生成密钥；关闭即停止服务 */
+    /** 连接凭证弹窗：启动服务；仅在无密钥时生成（首次或「关闭并停止服务」后） */
     private void showCredentials() {
         if (host == null || host.isFinishing() || host.isDestroyed()) return;
         dismissDialog();
 
         server.start();
-        creds.generateKey();   // 打开弹窗时生成新密钥（旧密钥作废）
+        if (!creds.hasKey()) {
+            creds.generateKey();   // 首次或清密钥后：生成新密钥
+        }
         final TextView tv = new TextView(host);
         tv.setText(buildCredentialsText());
         tv.setTextIsSelectable(true);
@@ -146,12 +148,15 @@ public class AiApiBridge implements ApiBridge {
                         Toast.makeText(host, R.string.api_key_regenerated, Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton(R.string.api_close_stop, null)
+                .setNegativeButton(R.string.api_close_stop, (d, w) -> {
+                    server.stop();
+                    creds.clear();   // 显式停止：清密钥，下次打开才生成新的
+                    d.dismiss();
+                })
                 .create();
         dialog.setOnDismissListener(d -> {
             dialog = null;
-            server.stop();
-            creds.clear();
+            server.stop();   // 只停服务，不清密钥——下次打开复用同一密钥
             if (host != null && !host.isFinishing()) {
                 host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }
