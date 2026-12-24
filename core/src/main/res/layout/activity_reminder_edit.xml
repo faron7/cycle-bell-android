@@ -98,17 +98,41 @@
 
             <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/section_month_date" />
+            <!-- A组：三选一（每月1日/前3日/前5日） -->
+            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="@string/month_group_a" />
             <RadioGroup
-                android:id="@+id/rgMonthMode"
+                android:id="@+id/rgMonthA"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginTop="8dp">
-                <RadioButton android:id="@+id/rbMonthStart" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="4dp">
+                <RadioButton android:id="@+id/rbMonthStart" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                     android:text="@string/month_start" android:checked="true" />
-                <RadioButton android:id="@+id/rbMonthMid" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/month_mid" />
-                <RadioButton android:id="@+id/rbMonthEnd" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <RadioButton android:id="@+id/rbMonthFirst3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:text="@string/month_first3" />
+                <RadioButton android:id="@+id/rbMonthFirst5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:text="@string/month_first5" />
+            </RadioGroup>
+
+            <!-- B组：独立勾选（每月15日） -->
+            <CheckBox android:id="@+id/cbMonthMid" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="@string/month_mid" />
+
+            <!-- C组：三选一（每月最后5日/最后3日/最后1日） -->
+            <TextView style="@style/TitleText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="@string/month_group_c" />
+            <RadioGroup
+                android:id="@+id/rgMonthC"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="4dp">
+                <RadioButton android:id="@+id/rbMonthLast5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:text="@string/month_last5" />
+                <RadioButton android:id="@+id/rbMonthLast3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:text="@string/month_last3" />
+                <RadioButton android:id="@+id/rbMonthEnd" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                     android:text="@string/month_end" />
             </RadioGroup>
         </LinearLayout>

@@ -21,7 +21,7 @@ import java.util.List;
  * 提醒规则：
  *  - 提醒类型：周循环 / 月循环
  *  - 周循环日期：每日 / 指定星期（星期一至星期日可多选）/ 法定休息日 / 工作日
- *  - 月循环日期：每月 1 日 / 每月 15 日 / 每月最后一日
+ *  - 月循环日期（多选 bitmask）：每月 1 日 / 每月前 3 日 / 每月前 5 日 / 每月 15 日 / 每月最后 5 日 / 每月最后 3 日 / 每月最后 1 日
  *  - 节假日设置：不限制 / 法定休息日不提醒 / 仅法定休息日提醒
  *  - 提醒时间：最多 5 个不重复的 HH:mm（24 小时制）
  *  - 关联模板、重要提醒（系统日历 hwext_alert_type / agenda_info）
@@ -40,9 +40,13 @@ public class ReminderStore {
     public static final int WEEK_REST = 2;     // 法定休息日
     public static final int WEEK_WORK = 3;     // 工作日
 
-    public static final int MONTH_START = 0;   // 每月 1 日
-    public static final int MONTH_MID = 1;     // 每月 15 日
-    public static final int MONTH_END = 2;     // 每月最后一日
+    public static final int MONTH_START = 0;   // 每月 1 日（bit0）
+    public static final int MONTH_FIRST3 = 1;  // 每月前 3 日（bit1）
+    public static final int MONTH_FIRST5 = 2;  // 每月前 5 日（bit2）
+    public static final int MONTH_MID = 3;     // 每月 15 日（bit3）
+    public static final int MONTH_LAST5 = 4;   // 每月最后 5 日（bit4）
+    public static final int MONTH_LAST3 = 5;   // 每月最后 3 日（bit5）
+    public static final int MONTH_END = 6;     // 每月最后 1 日（bit6）
 
     public static final int HOLIDAY_NONE = 0;  // 不限制（按所选日期）
     public static final int HOLIDAY_WORK = 1;  // 法定休息日不提醒
@@ -55,7 +59,7 @@ public class ReminderStore {
         public int type = TYPE_WEEK;
         public int weekMode = WEEK_DAILY;
         public int weekdays = 0;                       // bit0=周一 .. bit6=周日
-        public int monthMode = MONTH_START;
+        public int monthModes = 1 << MONTH_START;       // bitmask: bit0=每月1日,bit1=前3日,bit2=前5日,bit3=15日,bit4=最后5日,bit5=最后3日,bit6=最后1日
         public int holidayMode = HOLIDAY_NONE;
         public List<String> times = new ArrayList<>(); // "HH:mm"，最多 5 个、不重复
         public long templateId;
@@ -70,11 +74,14 @@ public class ReminderStore {
             if (type == TYPE_MONTH) {
                 int day = c.get(Calendar.DAY_OF_MONTH);
                 int max = c.getActualMaximum(Calendar.DAY_OF_MONTH);
-                switch (monthMode) {
-                    case MONTH_MID: hit = day == 15; break;
-                    case MONTH_END: hit = day == max; break;
-                    default: hit = day == 1; break;
-                }
+                if ((monthModes & (1 << MONTH_START)) != 0 && day == 1) return true;
+                if ((monthModes & (1 << MONTH_FIRST3)) != 0 && day >= 1 && day <= 3) return true;
+                if ((monthModes & (1 << MONTH_FIRST5)) != 0 && day >= 1 && day <= 5) return true;
+                if ((monthModes & (1 << MONTH_MID)) != 0 && day == 15) return true;
+                if ((monthModes & (1 << MONTH_LAST5)) != 0 && day >= max - 4 && day <= max) return true;
+                if ((monthModes & (1 << MONTH_LAST3)) != 0 && day >= max - 2 && day <= max) return true;
+                if ((monthModes & (1 << MONTH_END)) != 0 && day == max) return true;
+                return false;
             } else {
                 switch (weekMode) {
                     case WEEK_SELECTED: {
@@ -99,11 +106,17 @@ public class ReminderStore {
         /** 日期规则文案 */
         public String dayLabel() {
             if (type == TYPE_MONTH) {
-                switch (monthMode) {
-                    case MONTH_MID: return "每月 15 日";
-                    case MONTH_END: return "每月最后一日";
-                    default: return "每月 1 日";
-                }
+                StringBuilder sb = new StringBuilder("每月");
+                boolean first = true;
+                if ((monthModes & (1 << MONTH_START)) != 0) { sb.append(" 1 日"); first = false; }
+                if ((monthModes & (1 << MONTH_FIRST3)) != 0) { if (!first) sb.append("、"); sb.append("前 3 日"); first = false; }
+                if ((monthModes & (1 << MONTH_FIRST5)) != 0) { if (!first) sb.append("、"); sb.append("前 5 日"); first = false; }
+                if ((monthModes & (1 << MONTH_MID)) != 0) { if (!first) sb.append("、"); sb.append("15 日"); first = false; }
+                if ((monthModes & (1 << MONTH_LAST5)) != 0) { if (!first) sb.append("、"); sb.append("最后 5 日"); first = false; }
+                if ((monthModes & (1 << MONTH_LAST3)) != 0) { if (!first) sb.append("、"); sb.append("最后 3 日"); first = false; }
+                if ((monthModes & (1 << MONTH_END)) != 0) { if (!first) sb.append("、"); sb.append("最后 1 日"); first = false; }
+                if (first) sb.append("（未选择）");
+                return sb.toString();
             }
             switch (weekMode) {
                 case WEEK_SELECTED: {
@@ -180,7 +193,13 @@ public class ReminderStore {
                 rm.type = o.optInt("type", TYPE_WEEK);
                 rm.weekMode = o.optInt("weekMode", WEEK_DAILY);
                 rm.weekdays = o.optInt("weekdays", 0);
-                rm.monthMode = o.optInt("monthMode", MONTH_START);
+                // 向后兼容：旧 monthMode(0/1/2) → 新 monthModes bitmask
+                if (o.has("monthModes")) {
+                    rm.monthModes = o.optInt("monthModes", 1 << MONTH_START);
+                } else {
+                    int old = o.optInt("monthMode", 0);
+                    rm.monthModes = (old == 1) ? (1 << MONTH_MID) : (old == 2) ? (1 << MONTH_END) : (1 << MONTH_START);
+                }
                 rm.holidayMode = o.optInt("holidayMode", HOLIDAY_NONE);
                 rm.templateId = o.optLong("templateId", 0);
                 rm.important = o.optBoolean("important", true);
@@ -205,7 +224,7 @@ public class ReminderStore {
                 o.put("type", r.type);
                 o.put("weekMode", r.weekMode);
                 o.put("weekdays", r.weekdays);
-                o.put("monthMode", r.monthMode);
+                o.put("monthModes", r.monthModes);
                 o.put("holidayMode", r.holidayMode);
                 o.put("templateId", r.templateId);
                 o.put("important", r.important);
@@ -283,7 +302,7 @@ public class ReminderStore {
                 r.weekMode = (old.weekday == 0) ? WEEK_DAILY : WEEK_SELECTED;
                 r.weekdays = (old.weekday == 0) ? 0x7F
                         : (old.weekday == Calendar.SUNDAY ? (1 << 6) : (1 << (old.weekday - 2)));
-                r.monthMode = MONTH_START;
+                r.monthModes = 1 << MONTH_START;
                 r.times.add(String.format("%02d:%02d", old.hour, old.minute));
                 r.templateId = t.id;
                 r.enabled = old.enabled;

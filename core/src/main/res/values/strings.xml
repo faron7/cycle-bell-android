@@ -97,8 +97,14 @@
     <string name="week_sun">星期日</string>
     <string name="section_month_date">重复日期（月循环）</string>
     <string name="month_start">每月 1 日</string>
+    <string name="month_first3">每月前 3 日</string>
+    <string name="month_first5">每月前 5 日</string>
     <string name="month_mid">每月 15 日</string>
-    <string name="month_end">每月最后一日</string>
+    <string name="month_last5">每月最后 5 日</string>
+    <string name="month_last3">每月最后 3 日</string>
+    <string name="month_end">每月最后 1 日</string>
+    <string name="month_group_a">每月月初</string>
+    <string name="month_group_c">每月月末</string>
     <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
     <string name="btn_add_time">添加时间点</string>
     <string name="section_select_template">选择模板</string>

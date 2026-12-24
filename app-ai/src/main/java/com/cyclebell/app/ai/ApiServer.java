@@ -14,7 +14,6 @@ import com.cyclebell.app.spi.ApiLock;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -51,7 +50,6 @@ public class ApiServer {
     private static final int BASE_PORT = 8765;
     private static final int PORT_TRIES = 8;
     private static final int MAX_WRONG_KEY = 8;
-    private static final int MAX_HEAD = 64 * 1024;
     private static final int MAX_BODY = 128 * 1024;
 
     /** 写在每个应答里，提示 AI 手机端此刻已锁定 */
@@ -198,12 +196,23 @@ public class ApiServer {
     private void handle(Socket sock) throws IOException {
         InputStream in = sock.getInputStream();
         OutputStream out = sock.getOutputStream();
-        // 请求行 + 头
-        BufferedReader br = new BufferedReader(
-                new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
-        String requestLine = br.readLine();
-        if (requestLine == null) return;
-        String[] parts = requestLine.split(" ");
+        // Read headers as raw bytes until \r\n\r\n (avoid BufferedReader buffering body bytes)
+        ByteArrayOutputStream headerStream = new ByteArrayOutputStream();
+        while (true) {
+            int b = in.read();
+            if (b < 0) return;
+            headerStream.write(b);
+            byte[] arr = headerStream.toByteArray();
+            int len = arr.length;
+            if (len >= 4 && arr[len - 4] == '\r' && arr[len - 3] == '\n'
+                    && arr[len - 2] == '\r' && arr[len - 1] == '\n') {
+                break;
+            }
+        }
+        String headerText = new String(headerStream.toByteArray(), StandardCharsets.UTF_8);
+        String[] headerLines = headerText.split("\r\n");
+        if (headerLines.length < 1) return;
+        String[] parts = headerLines[0].split(" ");
         if (parts.length < 2) return;
         String method = parts[0].toUpperCase(Locale.US);
         String rawPath = parts[1];
@@ -217,16 +226,12 @@ public class ApiServer {
         }
 
         Map<String, String> headers = new ConcurrentHashMap<>();
-        String line;
-        int headLen = 0;
-        while ((line = br.readLine()) != null && !line.isEmpty()) {
-            int idx = line.indexOf(':');
-            if (idx > 0) headers.put(line.substring(0, idx).trim().toLowerCase(Locale.US),
-                                   line.substring(idx + 1).trim());
-            headLen += line.length() + 2;
-            if (headLen > MAX_HEAD) return;
+        for (int i = 1; i < headerLines.length; i++) {
+            int idx = headerLines[i].indexOf(':');
+            if (idx > 0) headers.put(headerLines[i].substring(0, idx).trim().toLowerCase(Locale.US),
+                                   headerLines[i].substring(idx + 1).trim());
         }
-        // body
+        // body — read from raw InputStream (no BufferedReader interference)
         byte[] body = new byte[0];
         String contentLength = headers.get("content-length");
         if (contentLength != null) {
@@ -422,7 +427,7 @@ public class ApiServer {
             arr.put("GET /api/state —— 今日概览");
             o.put("endpoints", arr);
             o.put("reminders格式", "type(0=周循环,1=月循环)、weekMode(0=每日,1=指定星期,2=法定休息日,3=工作日)、"
-                    + "weekdays(bit0=星期一..bit6=星期日)、monthMode(0=每月1日,1=每月15日,2=每月最后一日)、"
+                    + "weekdays(bit0=星期一..bit6=星期日)、monthModes(bitmask:bit0=每月1日,bit1=前3日,bit2=前5日,bit3=15日,bit4=最后5日,bit5=最后3日,bit6=最后1日)、"
                     + "holidayMode(0=不限制,1=法定休息日不提醒,2=仅法定休息日提醒)、"
                     + "times[](HH:mm,最多5个不重复)、templateId、important、enabled");
             o.put("note", "任何增删改请求会让手机端进入「AI 操作中」锁定态（防并发写冲突），60 秒无请求自动解锁。");
@@ -484,7 +489,7 @@ public class ApiServer {
                 o.put("type", r.type);
                 o.put("weekMode", r.weekMode);
                 o.put("weekdays", r.weekdays);
-                o.put("monthMode", r.monthMode);
+                o.put("monthModes", r.monthModes);
                 o.put("holidayMode", r.holidayMode);
                 o.put("templateId", r.templateId);
                 o.put("important", r.important);
@@ -509,7 +514,7 @@ public class ApiServer {
             r.type = o.optInt("type", ReminderStore.TYPE_WEEK);
             r.weekMode = o.optInt("weekMode", ReminderStore.WEEK_DAILY);
             r.weekdays = o.optInt("weekdays", 0);
-            r.monthMode = o.optInt("monthMode", ReminderStore.MONTH_START);
+            if (o.has("monthModes")) r.monthModes = o.optInt("monthModes", 1 << ReminderStore.MONTH_START); else { int old = o.optInt("monthMode", 0); r.monthModes = (old == 1) ? (1 << ReminderStore.MONTH_MID) : (old == 2) ? (1 << ReminderStore.MONTH_END) : (1 << ReminderStore.MONTH_START); };
             r.holidayMode = o.optInt("holidayMode", ReminderStore.HOLIDAY_NONE);
             r.templateId = o.optLong("templateId", 0);
             r.important = o.optBoolean("important", true);

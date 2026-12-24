@@ -5,6 +5,20 @@
 
 ---
 
+## v0.17（2026-12-24）
+
+**月循环多选日期选项**：
+
+- 月循环日期选项从 3 个扩展为 7 个，分三组：A 组三选一（每月 1 日 / 前 3 日 / 前 5 日）、B 组独立复选（每月 15 日）、C 组三选一（最后 5 日 / 最后 3 日 / 最后 1 日）
+- `ReminderStore` 将 `monthMode` 单值改为 `monthModes` 位掩码（bit0=每月1日, bit1=前3日, bit2=前5日, bit3=15日, bit4=最后5日, bit5=最后3日, bit6=最后1日）；`matchesDay()` 按位判断；`dayLabel()` 拼接多选项文案；`load()` 向后兼容旧 `monthMode` 字段
+- 提醒编辑页三组 UI + 回填/保存逻辑同步映射；API `monthModes` 字段序列化/反序列化同步更新
+
+**修复接口版 POST 请求超时**：
+
+- `ApiServer.handle()` 原用 `BufferedReader` 读头部后会预读并缓冲 body 字节，导致 `InputStream.read()` 读不到 body 数据而阻塞（JSON body 含中文多字节时必现）；改为纯字节流读头部（找 `\r\n\r\n`）+ 原始 `InputStream` 读 body，彻底消除流混用问题
+
+---
+
 ## v0.16（2026-12-24）
 
 **重构日历事件创建逻辑：保存提醒不再预创建整月日程，改为每日清单生成时按需创建**：

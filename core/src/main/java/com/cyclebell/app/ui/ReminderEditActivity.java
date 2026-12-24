@@ -46,12 +46,13 @@ public class ReminderEditActivity extends AppCompatActivity {
     private final List<String> times = new ArrayList<>();
     private final CheckBox[] weekBoxes = new CheckBox[7];
 
-    private RadioGroup rgType, rgWeekMode, rgMonthMode;
+    private RadioGroup rgType, rgWeekMode, rgMonthA, rgMonthC;
     private LinearLayout llWeek, llMonth, llWeekdays, timeRows;
     private Spinner spTemplate;
     private MaterialSwitch switchImportant, switchEnabled;
     private TextView tvPageTitle;
     private Button btnReset, btnDelete;
+    private CheckBox cbMonthMid;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,7 +67,9 @@ public class ReminderEditActivity extends AppCompatActivity {
 
         rgType = findViewById(R.id.rgType);
         rgWeekMode = findViewById(R.id.rgWeekMode);
-        rgMonthMode = findViewById(R.id.rgMonthMode);
+        rgMonthA = findViewById(R.id.rgMonthA);
+        rgMonthC = findViewById(R.id.rgMonthC);
+        cbMonthMid = findViewById(R.id.cbMonthMid);
         llWeek = findViewById(R.id.llWeek);
         llMonth = findViewById(R.id.llMonth);
         llWeekdays = findViewById(R.id.llWeekdays);
@@ -113,9 +116,16 @@ public class ReminderEditActivity extends AppCompatActivity {
         rgWeekMode.check(wm == ReminderStore.WEEK_SELECTED ? R.id.rbSelected
                 : wm == ReminderStore.WEEK_REST ? R.id.rbRest
                 : wm == ReminderStore.WEEK_WORK ? R.id.rbWork : R.id.rbDaily);
-        int mm = existing.monthMode;
-        rgMonthMode.check(mm == ReminderStore.MONTH_MID ? R.id.rbMonthMid
-                : mm == ReminderStore.MONTH_END ? R.id.rbMonthEnd : R.id.rbMonthStart);
+        // 月循环回填：A组默认选第一个；C组按 bitmask 回填
+        int mm = existing.monthModes;
+        rgMonthA.check((mm & (1 << ReminderStore.MONTH_FIRST3)) != 0 ? R.id.rbMonthFirst3
+                : (mm & (1 << ReminderStore.MONTH_FIRST5)) != 0 ? R.id.rbMonthFirst5
+                : R.id.rbMonthStart);
+        cbMonthMid.setChecked((mm & (1 << ReminderStore.MONTH_MID)) != 0);
+        rgMonthC.check((mm & (1 << ReminderStore.MONTH_LAST5)) != 0 ? R.id.rbMonthLast5
+                : (mm & (1 << ReminderStore.MONTH_LAST3)) != 0 ? R.id.rbMonthLast3
+                : (mm & (1 << ReminderStore.MONTH_END)) != 0 ? R.id.rbMonthEnd
+                : -1); // 无 C 组选择时不高亮任何按钮
         for (int i = 0; i < 7; i++) weekBoxes[i].setChecked((existing.weekdays & (1 << i)) != 0);
         switchImportant.setChecked(existing.important);
         switchEnabled.setChecked(existing.enabled);
@@ -231,9 +241,17 @@ public class ReminderEditActivity extends AppCompatActivity {
         r.weekMode = wmId == R.id.rbSelected ? ReminderStore.WEEK_SELECTED
                 : wmId == R.id.rbRest ? ReminderStore.WEEK_REST
                 : wmId == R.id.rbWork ? ReminderStore.WEEK_WORK : ReminderStore.WEEK_DAILY;
-        int mmId = rgMonthMode.getCheckedRadioButtonId();
-        r.monthMode = mmId == R.id.rbMonthMid ? ReminderStore.MONTH_MID
-                : mmId == R.id.rbMonthEnd ? ReminderStore.MONTH_END : ReminderStore.MONTH_START;
+        int monthModes = 0;
+        int aId = rgMonthA.getCheckedRadioButtonId();
+        if (aId == R.id.rbMonthFirst3) monthModes |= (1 << ReminderStore.MONTH_FIRST3);
+        else if (aId == R.id.rbMonthFirst5) monthModes |= (1 << ReminderStore.MONTH_FIRST5);
+        else monthModes |= (1 << ReminderStore.MONTH_START);
+        if (cbMonthMid.isChecked()) monthModes |= (1 << ReminderStore.MONTH_MID);
+        int cId = rgMonthC.getCheckedRadioButtonId();
+        if (cId == R.id.rbMonthLast5) monthModes |= (1 << ReminderStore.MONTH_LAST5);
+        else if (cId == R.id.rbMonthLast3) monthModes |= (1 << ReminderStore.MONTH_LAST3);
+        else if (cId == R.id.rbMonthEnd) monthModes |= (1 << ReminderStore.MONTH_END);
+        r.monthModes = monthModes;
         r.holidayMode = ReminderStore.HOLIDAY_NONE;   // 节假日设置已移除，法定休息日/工作日由重复日期选项控制
         int mask = 0;
         for (int i = 0; i < 7; i++) if (weekBoxes[i].isChecked()) mask |= (1 << i);
@@ -270,7 +288,9 @@ public class ReminderEditActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.btn_reset, (d, w) -> {
                     rgType.check(R.id.rbWeek);
                     rgWeekMode.check(R.id.rbDaily);
-                    rgMonthMode.check(R.id.rbMonthStart);
+                    rgMonthA.check(R.id.rbMonthStart);
+                    cbMonthMid.setChecked(false);
+                    rgMonthC.check(-1); // 清空 C 组选择
                     for (CheckBox cb : weekBoxes) cb.setChecked(false);
                     times.clear();
                     renderTimeRows();
