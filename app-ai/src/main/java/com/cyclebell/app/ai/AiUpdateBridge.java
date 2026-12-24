@@ -53,6 +53,8 @@ public class AiUpdateBridge implements UpdateBridge {
     private static final String KEY_DL_VER = "dl_ver";    // 已下载缓存的版本号
     private static final String KEY_DL_FILE = "dl_file";  // 已下载缓存的 APK 路径
     private static final String KEY_BOOT_ELAPSED = "boot_elapsed"; // 上次开机检查的 elapsedRealtime
+    private static final String KEY_PENDING_INSTALL = "pending_install"; // 有已下载待安装的 APK
+    private static final String KEY_PENDING_VER = "pending_ver"; // 待安装版本号
     // 启动时静默检查的节流间隔：6 小时，避免每次开机都请求
     private static final long CHECK_INTERVAL = 6 * 60 * 60 * 1000L;
     private static final int CONNECT_MS = 8000;
@@ -78,6 +80,49 @@ public class AiUpdateBridge implements UpdateBridge {
         Release r = fetchLatest();
         if (r == null) return null;
         return cmpVersion(r.version, localVersion()) > 0 ? r.version : null;
+    }
+
+    /**
+     * 开机自动下载更新：发现新版后后台静默下载，下载完成后发通知提示安装。
+     * 不需要 Activity，由 BootUpdateReceiver 调用。
+     */
+    public void autoDownload(Context ctx) {
+        Release r = fetchLatest();
+        if (r == null) return;
+        if (cmpVersion(r.version, localVersion()) <= 0) return;
+
+        final String ver = r.version;
+        // 发"正在下载"通知
+        NotificationHelper nh = new NotificationHelper(ctx);
+        nh.showDownloading(ver);
+
+        new Thread(() -> {
+            File apk = doDownloadSilent(r);
+            SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (apk != null && apk.exists()) {
+                sp.edit().putBoolean(KEY_PENDING_INSTALL, true)
+                        .putString(KEY_PENDING_VER, ver).apply();
+                nh.showReadyToInstall(ver);
+            } else {
+                sp.edit().remove(KEY_PENDING_INSTALL).remove(KEY_PENDING_VER).apply();
+            }
+        }, "auto-update-download").start();
+    }
+
+    /** 获取待安装的 APK 文件路径（有则返回，无则 null） */
+    public File getPendingInstallFile() {
+        SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!sp.getBoolean(KEY_PENDING_INSTALL, false)) return null;
+        String ver = sp.getString(KEY_PENDING_VER, "");
+        if (ver.isEmpty()) return null;
+        File f = new File(app.getFilesDir(), "update/CycleBell-AI-v" + ver + ".apk");
+        return f.exists() ? f : null;
+    }
+
+    /** 清除待安装状态 */
+    public void clearPendingInstall() {
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().remove(KEY_PENDING_INSTALL).remove(KEY_PENDING_VER).apply();
     }
 
     @Override
@@ -334,6 +379,72 @@ public class AiUpdateBridge implements UpdateBridge {
     private static File reject(File out) {
         if (out != null) out.delete();
         return null;
+    }
+
+    /**
+     * 后台静默下载（无 Activity/ProgressDialog），用通知显示进度。
+     * 下载完做三重校验，成功返回文件并记录缓存，失败返回 null。
+     */
+    private File doDownloadSilent(Release rel) {
+        HttpURLConnection conn = null;
+        File out = null;
+        try {
+            String url = rel.downloadUrl;
+            String ver = rel.version;
+            File dir = new File(app.getFilesDir(), "update");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            out = new File(dir, "CycleBell-AI-v" + ver + ".apk");
+
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(CONNECT_MS);
+            conn.setReadTimeout(120000);   // 后台下载给足时间
+            conn.setRequestProperty("User-Agent", "cycle-bell-android");
+            if (conn.getResponseCode() != 200) return null;
+
+            int contentLen = conn.getContentLength();
+            final boolean indeterminate = contentLen <= 0;
+
+            byte[] buf = new byte[8192];
+            int total = 0;
+            final int[] lastPct = {-1};
+            try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                 FileOutputStream fos = new FileOutputStream(out)) {
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    fos.write(buf, 0, n);
+                    total += n;
+                    if (!indeterminate) {
+                        int pct = (int) ((total * 100L) / contentLen);
+                        if (pct != lastPct[0] && pct % 5 == 0) {  // 每 5% 更新一次通知
+                            lastPct[0] = pct;
+                        }
+                    }
+                }
+            }
+            // ===== 三重校验 =====
+            if (total < 1024 * 1024) return reject(out);
+            byte[] head = new byte[2];
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(out)) {
+                if (fis.read(head) != 2 || head[0] != 'P' || head[1] != 'K') return reject(out);
+            }
+            if (rel.size > 0 && total != rel.size) return reject(out);
+            PackageInfo pi = app.getPackageManager()
+                    .getPackageArchiveInfo(out.getAbsolutePath(), 0);
+            if (pi == null) return reject(out);
+            if (!app.getPackageName().equals(pi.packageName)) return reject(out);
+            if (pi.versionName == null || cmpVersion(pi.versionName, ver) != 0) return reject(out);
+
+            app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_DL_VER, ver).putString(KEY_DL_FILE, out.getAbsolutePath())
+                    .apply();
+            return out;
+        } catch (Exception e) {
+            if (out != null) out.delete();
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private void install(Activity host, File apk) {

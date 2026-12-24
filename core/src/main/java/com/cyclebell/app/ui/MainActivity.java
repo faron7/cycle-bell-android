@@ -43,6 +43,8 @@ import java.util.Locale;
 public class MainActivity extends AppCompatActivity {
 
     private static final String PROJECT_URL = "https://github.com/faron7/cycle-bell-android";
+    /** 通知点击时携带此 extra，表示有待安装的更新 APK */
+    public static final String EXTRA_INSTALL_UPDATE = "extra_install_update";
 
     private RecyclerView rv;
     private LinearLayout emptyView;
@@ -92,6 +94,8 @@ public class MainActivity extends AppCompatActivity {
         ChecklistGenerator.ensureTodayGenerated(this);
         HeaderBar.onResume(this);
         refresh();
+        // 检查是否有待安装的更新（通知点击或开机自动下载完成）
+        checkPendingInstall();
     }
 
     @Override
@@ -189,6 +193,71 @@ public class MainActivity extends AppCompatActivity {
             sb.append(s);
         }
         return sb.toString();
+    }
+
+    /** 检查是否有待安装的更新 APK，有则弹出安装对话框 */
+    private void checkPendingInstall() {
+        UpdateBridge ub = ApiBridges.getUpdate();
+        if (ub == null) return;
+        // 优先从通知 intent 获取，否则从 SharedPreferences 读取待安装状态
+        boolean fromNotification = getIntent().getBooleanExtra(EXTRA_INSTALL_UPDATE, false);
+        java.io.File apk = ub.getPendingInstallFile();
+        if (!fromNotification && apk == null) return;
+        if (apk == null || !apk.exists()) {
+            ub.clearPendingInstall();
+            return;
+        }
+        // 弹出安装对话框
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.update_ready_title)
+                .setMessage(R.string.update_ready_install_msg)
+                .setPositiveButton(R.string.update_confirm, (d, w) -> {
+                    ub.clearPendingInstall();
+                    installUpdate(apk);
+                })
+                .setNegativeButton(R.string.update_later, (d, w) -> {
+                    ub.clearPendingInstall();
+                })
+                .setOnDismissListener(d -> {
+                    // 清除通知 intent 的 extra，避免重复弹出
+                    getIntent().removeExtra(EXTRA_INSTALL_UPDATE);
+                })
+                .show();
+    }
+
+    /** 安装更新 APK */
+    private void installUpdate(java.io.File apk) {
+        if (android.os.Build.VERSION.SDK_INT >= 26
+                && !getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("需要先开启安装权限")
+                    .setMessage("系统要求允许本应用安装 APK。点「去开启」后找到「事不忘/接口版」，"
+                            + "打开「允许安装未知应用」，返回后重新点「检查更新 → 立即安装」即可。")
+                    .setPositiveButton("去开启", (d, w) -> {
+                        try {
+                            Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    android.net.Uri.parse("package:" + getPackageName()));
+                            startActivity(i);
+                        } catch (Exception e) {
+                            Toast.makeText(this, "无法打开设置，请到系统设置里手动允许安装未知应用",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .setNegativeButton(R.string.btn_close, null)
+                    .show();
+            return;
+        }
+        try {
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(this,
+                    getPackageName() + ".fileprovider", apk);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "无法打开安装界面：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     /** 右上角「关于」：版本信息、作者、项目主页、联系方式、检查更新、开源许可 */

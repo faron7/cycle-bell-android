@@ -16,9 +16,8 @@ public class BootUpdateReceiver extends BroadcastReceiver {
         AiUpdateBridge bridge = new AiUpdateBridge(c);
         String newVer = bridge.checkOnBoot();
         if (newVer != null) {
-            new NotificationHelper(c)
-                    .showUpdateFound(c.getString(com.cyclebell.app.R.string.update_found_title,
-                            newVer));
+            // 发现新版：自动后台下载，下载完发通知提示安装
+            bridge.autoDownload(c);
         }
     }
 }

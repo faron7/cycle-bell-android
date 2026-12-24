@@ -1,6 +1,7 @@
 package com.cyclebell.app.spi;
 
 import android.app.Activity;
+import java.io.File;
 
 /**
  * 「检查更新」能力桥（core 与 app-ai 之间的契约，与 {@link ApiBridge} 同一套模式）。
@@ -34,4 +35,13 @@ public interface UpdateBridge {
      * 连不上 GitHub 时返回 null，静默失败不打扰用户。</p>
      */
     String checkOnBoot();
+
+    /** 开机自动下载更新（仅接口版实现）：发现新版后后台静默下载，完成后发通知 */
+    void autoDownload(android.content.Context ctx);
+
+    /** 获取待安装的 APK 文件路径（有则返回，无则 null） */
+    File getPendingInstallFile();
+
+    /** 清除待安装状态 */
+    void clearPendingInstall();
 }

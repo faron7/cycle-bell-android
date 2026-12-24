@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat;
 
 import com.cyclebell.app.R;
 
-/** 静默通知（开机发现新版时；点通知回主界面） */
+/** 通知：开机发现新版 → 自动下载 → 下载完成提示安装 */
 public class NotificationHelper {
 
     private static final String CHANNEL = "cyclebell_update";
@@ -31,6 +31,7 @@ public class NotificationHelper {
         }
     }
 
+    /** 发现新版本（旧逻辑保留） */
     public void showUpdateFound(String text) {
         Intent open = new Intent(app, com.cyclebell.app.ui.MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -45,5 +46,37 @@ public class NotificationHelper {
         NotificationManager nm = (NotificationManager)
                 app.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(2001, b.build());
+    }
+
+    /** 正在后台下载更新 */
+    public void showDownloading(String ver) {
+        NotificationCompat.Builder b = new NotificationCompat.Builder(app, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_alarm)
+                .setContentTitle(app.getString(R.string.update_downloading_title))
+                .setContentText(app.getString(R.string.update_downloading_msg, ver))
+                .setProgress(0, 0, true)
+                .setOngoing(true)
+                .setAutoCancel(false);
+        NotificationManager nm = (NotificationManager)
+                app.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify(2002, b.build());
+    }
+
+    /** 下载完成，可以安装了：点击通知 → MainActivity → 弹安装对话框 */
+    public void showReadyToInstall(String ver) {
+        Intent open = new Intent(app, com.cyclebell.app.ui.MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(com.cyclebell.app.ui.MainActivity.EXTRA_INSTALL_UPDATE, true);
+        PendingIntent pi = PendingIntent.getActivity(app, 2, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(app, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_alarm)
+                .setContentTitle(app.getString(R.string.update_ready_title))
+                .setContentText(app.getString(R.string.update_ready_msg, ver))
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+        NotificationManager nm = (NotificationManager)
+                app.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify(2003, b.build());
     }
 }
