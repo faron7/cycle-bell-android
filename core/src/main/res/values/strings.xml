@@ -17,7 +17,7 @@
     <string name="btn_gen_today">生成今日待办清单</string>
     <string name="btn_reset_today">重置今日待办清单</string>
     <string name="confirm_gen_today">将生成今日待办清单，确定吗？</string>
-    <string name="confirm_reset_today">重置后今日完成状态将清空，确定吗？</string>
+    <string name="confirm_reset_today">今日待办事项将全部清除并重新生成，确定吗？</string>
     <string name="toast_generated">已生成今日待办清单</string>
     <string name="toast_reset">已重置今日待办清单</string>
     <string name="title_gen_failed">未生成今日待办清单</string>
