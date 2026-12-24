@@ -5,6 +5,23 @@
 
 ---
 
+## v0.30（2026-12-24）
+
+**修复 AI 遮罩层只在首页弹出：**
+
+- 根因：AiApiBridge.host 只在 MainActivity 的 onResume/onPause 中更新，从首页导航到其他画面时 host 指向已暂停的 MainActivity，遮罩挂不上去
+- 修复：HeaderBar 新增 onResume/onPause 方法，转发到 ApiBridge.onHostResume/onHostPause；所有 6 个 Activity 都调用，确保 host 始终指向当前可见画面
+
+---
+
+## v0.29（2026-12-24）
+
+**修复桌面组件加载异常：**
+
+- 去掉 ImageView（头部图标）和 letterSpacing 属性，RemoteViews 不完全支持这些属性导致组件加载异常
+
+---
+
 ## v0.28（2026-12-24）
 
 **桌面组件重新设计 + 全局头部栏**：
