@@ -1,69 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 今日待办清单桌面组件（4×5）：标题 + 未完成事项列表 / 空态提示 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 今日待办清单桌面组件（4×5）：标题 + 未完成事项列表 / 空态提示
+     注意：AppWidget 的 RemoteViews 不允许 inflate ScrollView，根布局只能用 LinearLayout 等白名单容器 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FAFBFC"
+    android:orientation="vertical"
     android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <View
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:layout_marginEnd="6dp"
-                android:background="@drawable/bg_widget_dot" />
-
-            <TextView
-                android:id="@+id/tv_widget_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/widget_title"
-                android:textColor="#263238"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_widget_count"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#90A4AE"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="6dp"
-            android:background="#E0E6EA" />
-
-        <LinearLayout
-            android:id="@+id/widget_items"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/tv_widget_empty"
-            android:layout_width="match_parent"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_widget_dot" />
+
+        <TextView
+            android:id="@+id/tv_widget_title"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="18dp"
-            android:text="@string/widget_empty"
+            android:layout_weight="1"
+            android:text="@string/widget_title"
+            android:textColor="#263238"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_widget_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:textColor="#90A4AE"
-            android:textSize="13sp"
-            android:visibility="gone" />
+            android:textSize="12sp" />
     </LinearLayout>
-</ScrollView>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="6dp"
+        android:background="#E0E6EA" />
+
+    <TextView
+        android:id="@+id/tv_widget_items"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="6dp"
+        android:textColor="#37474F"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/tv_widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="18dp"
+        android:text="@string/widget_empty"
+        android:textColor="#90A4AE"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

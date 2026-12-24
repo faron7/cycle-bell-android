@@ -54,18 +54,21 @@ public class ChecklistWidget extends AppWidgetProvider {
 
         boolean empty = undone.isEmpty();
         v.setViewVisibility(R.id.tv_widget_empty, empty ? android.view.View.VISIBLE : android.view.View.GONE);
-        v.setViewVisibility(R.id.widget_items, empty ? android.view.View.GONE : android.view.View.VISIBLE);
+        v.setViewVisibility(R.id.tv_widget_items, empty ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setTextViewText(R.id.tv_widget_count,
                 total > 0 ? (done + "/" + total) : "");
 
         if (!empty) {
-            // 上限 30 条，防止 RemoteViews 过大
-            int n = Math.min(undone.size(), 30);
+            // 用单个 TextView 拼接文本（RemoteViews.addView 在部分 ROM 上重复刷新会累加条目）
+            int n = Math.min(undone.size(), 12);
+            StringBuilder sb = new StringBuilder();
             for (int k = 0; k < n; k++) {
-                RemoteViews item = new RemoteViews(c.getPackageName(), R.layout.widget_checklist_item);
-                item.setTextViewText(R.id.tv_widget_item, undone.get(k).name);
-                v.addView(R.id.widget_items, item);
+                if (k > 0) sb.append('\n');
+                sb.append("☐ ").append(undone.get(k).name == null ? "" : undone.get(k).name);
             }
+            int rest = undone.size() - n;
+            if (rest > 0) sb.append("\n…还有 ").append(rest).append(" 项未完成");
+            v.setTextViewText(R.id.tv_widget_items, sb.toString());
         }
         m.updateAppWidget(appWidgetId, v);
     }

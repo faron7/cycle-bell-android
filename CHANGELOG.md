@@ -16,6 +16,16 @@
 
 ---
 
+## v0.13（2026-12-24）
+
+**修复桌面组件添加时报「加载窗口小工具时出现问题」**：
+
+- 根因：AppWidget 的 RemoteViews 白名单不允许 inflate `ScrollView` 或原生 `View`（`Class not allowed to be inflated`），原根布局用了 ScrollView、内部用 View 画圆点和分隔线，桌面加载直接失败报「加载窗口小工具时出现问题」
+- 改为 `LinearLayout` 根布局 + `TextView` 实现圆点/分隔线；事项列表改用单个 TextView 拼接文本（避免 `RemoteViews.addView` 在部分 ROM 上重复刷新累加条目），显示前 12 条未完成事项，超出追加「…还有 N 项未完成」
+- 真机验证：华为 EBG-AN10 上组件能正常添加到桌面并展示内容
+
+---
+
 ## v0.12（2026-12-24）
 
 **新增今日待办清单桌面组件（4×5）**：
