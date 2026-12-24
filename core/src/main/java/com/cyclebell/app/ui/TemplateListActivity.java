@@ -1,13 +1,10 @@
 package com.cyclebell.app.ui;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -16,7 +13,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cyclebell.app.R;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
-import com.cyclebell.app.scheduler.ReminderScheduler;
 
 import java.util.List;
 
@@ -100,23 +96,8 @@ public class TemplateListActivity extends AppCompatActivity {
                 i.putExtra(TemplateEditActivity.EXTRA_ID, t.id);
                 startActivity(i);
             });
-            h.btnDelete.setOnClickListener(v -> confirmDelete(t));
-        }
-
-        private void confirmDelete(final TemplateStore.Template t) {
-            String name = t.name.isEmpty() ? getString(R.string.unnamed_template) : t.name;
-            new AlertDialog.Builder(TemplateListActivity.this)
-                    .setTitle(R.string.confirm_delete_template_title)
-                    .setMessage(getString(R.string.confirm_delete_template_msg, name))
-                    .setPositiveButton(R.string.btn_delete, (DialogInterface d, int w) -> {
-                        ReminderScheduler.removeTemplate(TemplateListActivity.this, t.id);
-                        TemplateStore.delete(TemplateListActivity.this, t.id);
-                        Toast.makeText(TemplateListActivity.this, R.string.deleted_success,
-                                Toast.LENGTH_SHORT).show();
-                        refresh();
-                    })
-                    .setNegativeButton(R.string.btn_cancel, null)
-                    .show();
+            h.btnDelete.setOnClickListener(v ->
+                    TemplateDeleteGuard.show(TemplateListActivity.this, t, TemplateListActivity.this::refresh));
         }
 
         @Override

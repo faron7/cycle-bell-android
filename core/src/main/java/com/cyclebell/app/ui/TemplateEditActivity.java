@@ -120,18 +120,11 @@ public class TemplateEditActivity extends AppCompatActivity {
     }
 
     private void deleteTemplate() {
-        if (editingId <= 0) { finish(); return; }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.confirm_delete_template_title)
-                .setMessage(R.string.confirm_delete_template_short)
-                .setPositiveButton(R.string.btn_delete, (d, w) -> {
-                    ReminderScheduler.removeTemplate(this, editingId);
-                    TemplateStore.delete(this, editingId);
-                    setResult(RESULT_OK);
-                    finish();
-                })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+        if (editingId <= 0 || original == null) { finish(); return; }
+        TemplateDeleteGuard.show(this, original, () -> {
+            setResult(RESULT_OK);
+            finish();
+        });
     }
 
     @Override

@@ -86,13 +86,25 @@ public class ReminderEditActivity extends AppCompatActivity {
         btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
         btnDelete.setVisibility(isNew ? View.GONE : View.VISIBLE);
 
-        // 模板下拉
+        // 模板下拉：首项为「-请选择-」占位项（不可选，仅作默认提示）
         List<String> names = new ArrayList<>();
+        names.add(getString(R.string.spinner_please_select));
         for (TemplateStore.Template t : templates) {
             names.add(t.name.isEmpty() ? getString(R.string.unnamed_template) : t.name);
         }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, names);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, names) {
+            @Override
+            public boolean isEnabled(int position) {
+                return position > 0;
+            }
+
+            @Override
+            public boolean areAllItemsEnabled() {
+                return false;
+            }
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spTemplate.setAdapter(adapter);
 
         // 回填
@@ -111,9 +123,11 @@ public class ReminderEditActivity extends AppCompatActivity {
 
         long preselect = getIntent().getLongExtra(EXTRA_TEMPLATE_ID, -1);
         long targetTemplate = existing.templateId > 0 ? existing.templateId : preselect;
+        int sel = 0;
         for (int i = 0; i < templates.size(); i++) {
-            if (templates.get(i).id == targetTemplate) { spTemplate.setSelection(i); break; }
+            if (templates.get(i).id == targetTemplate) { sel = i + 1; break; }
         }
+        spTemplate.setSelection(sel);
 
         rgType.setOnCheckedChangeListener((g, id) -> syncTypeVisibility());
         rgWeekMode.setOnCheckedChangeListener((g, id) -> syncWeekModeVisibility());
@@ -231,11 +245,11 @@ public class ReminderEditActivity extends AppCompatActivity {
         r.times = new ArrayList<>(times);
         Collections.sort(r.times);
         int pos = spTemplate.getSelectedItemPosition();
-        if (pos < 0 || pos >= templates.size()) {
+        if (pos <= 0 || pos > templates.size()) {
             Toast.makeText(this, R.string.err_select_template, Toast.LENGTH_SHORT).show();
             return;
         }
-        r.templateId = templates.get(pos).id;
+        r.templateId = templates.get(pos - 1).id;
         r.important = switchImportant.isChecked();
         r.enabled = switchEnabled.isChecked();
         // 保留已有日历事件映射，由 syncReminder 决定先删旧再写新
@@ -260,6 +274,7 @@ public class ReminderEditActivity extends AppCompatActivity {
                     for (CheckBox cb : weekBoxes) cb.setChecked(false);
                     times.clear();
                     renderTimeRows();
+                    spTemplate.setSelection(0);
                     switchImportant.setChecked(true);
                     switchEnabled.setChecked(true);
                     syncTypeVisibility();

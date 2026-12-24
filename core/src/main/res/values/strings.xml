@@ -48,7 +48,9 @@
     <string name="template_no_reminder">无提醒（在提醒管理中添加）</string>
     <string name="empty_templates">暂无模板，点击右上角「新建模板」添加</string>
     <string name="confirm_delete_template_title">删除模板</string>
-    <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单、关联提醒及系统日历日程将同步删除，此操作不可撤销。</string>
+    <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单及系统日历日程将同步删除，此操作不可撤销。</string>
+    <string name="confirm_delete_template_in_use_title">模板正在使用中</string>
+    <string name="confirm_delete_template_in_use_msg">模板「%1$s」已关联提醒（%2$s），不可删除。请先在「提醒管理」中修改或删除相关提醒后再试。</string>
 
     <!-- 模板编辑 -->
     <string name="template_edit_title">编辑模板</string>
@@ -60,7 +62,7 @@
     <string name="err_item_empty">事项名称不能为空</string>
     <string name="err_template_name_empty">请输入模板名称</string>
     <string name="confirm_reset_template_msg">模板名称与事项清单将被清空。</string>
-    <string name="confirm_delete_template_short">确认删除模板？已生成的清单、关联提醒及系统日历日程将同步删除，此操作不可撤销。</string>
+    <string name="confirm_delete_template_short">确认删除模板？已生成的清单及系统日历日程将同步删除，此操作不可撤销。</string>
 
     <!-- 提醒管理 -->
     <string name="reminder_list_title">提醒管理</string>
@@ -100,6 +102,7 @@
     <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
     <string name="btn_add_time">添加时间点</string>
     <string name="section_select_template">选择模板</string>
+    <string name="spinner_please_select">-请选择-</string>
     <string name="switch_important">重要提醒（静音或免打扰模式下仍响铃）</string>
     <string name="switch_enabled">启用提醒</string>
     <string name="btn_save_reminder">保存提醒</string>
