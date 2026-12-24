@@ -74,12 +74,26 @@ public class CalendarSync {
     }
 
     /**
-     * v0.16: 保存/编辑提醒时不再预创建日历事件。
-     * 日历事件改为在每日清单生成时按需创建（见 ChecklistGenerator / ensureEventForDate）。
-     * 已生成的日程保持不变——提醒更新不影响已生成的日程与清单。
+     * 保存/编辑提醒时预创建未来窗口内的日历事件。
+     * 周循环窗口 30 天、月循环窗口 62 天，逐日展开匹配日期并调用 ensureEventForDate。
+     * 已存在的（calEventMap 中有记录）不重复创建；过去时间不写。
      */
     public static int syncReminder(Context c, ReminderStore.Reminder r) {
-        return 0;
+        if (r == null || !r.enabled || !CalendarBridge.hasWritePermission(c)) return 0;
+        TemplateStore.Template t = TemplateStore.get(c, r.templateId);
+        if (t == null) return 0;
+
+        Calendar cal = Calendar.getInstance();
+        int maxDays = (r.type == ReminderStore.TYPE_MONTH) ? 62 : 30;
+        int created = 0;
+        for (int d = 0; d <= maxDays; d++) {
+            Calendar day = (Calendar) cal.clone();
+            day.add(Calendar.DAY_OF_MONTH, d);
+            String dateKey = ChecklistStore.keyOf(day.getTimeInMillis());
+            if (!r.matchesDay(day, dateKey)) continue;
+            created += ensureEventForDate(c, r, dateKey, day);
+        }
+        return created;
     }
 
     /** v0.16: App 打开 / 开机 / 每日 0:05 —— 不再预创建日历事件（事件随清单生成）。 */

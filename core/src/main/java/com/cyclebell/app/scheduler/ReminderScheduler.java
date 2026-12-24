@@ -9,6 +9,7 @@ import android.provider.Settings;
 
 import com.cyclebell.app.data.ChecklistStore;
 import com.cyclebell.app.data.ReminderStore;
+import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.receiver.ReminderReceiver;
 import com.cyclebell.app.ui.RingActivity;
 
@@ -146,13 +147,12 @@ public class ReminderScheduler {
         ReminderStore.delete(c, reminderId);
     }
 
-    /** 删除某模板：连带删除关联提醒（闹钟+日程）与全部清单 */
+    /**
+     * 删除模板：仅删除模板本身。
+     * 已生成的清单与系统日历日程保留不动（同步删除是删除提醒时该干的活）。
+     */
     public static void removeTemplate(Context c, long templateId) {
-        for (ReminderStore.Reminder r : ReminderStore.deleteForTemplate(c, templateId)) {
-            cancel(c, r.id);
-            CalendarSync.deleteReminderEvents(c, r);
-        }
-        ChecklistStore.deleteTemplateChecklists(c, templateId);
+        TemplateStore.delete(c, templateId);
     }
 
     /** 模板编辑/保存后：重排该模板关联的提醒 */

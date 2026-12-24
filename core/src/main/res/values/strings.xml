@@ -48,7 +48,7 @@
     <string name="template_no_reminder">无提醒（在提醒管理中添加）</string>
     <string name="empty_templates">暂无模板，点击右上角「新建模板」添加</string>
     <string name="confirm_delete_template_title">删除模板</string>
-    <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单及系统日历日程将同步删除，此操作不可撤销。</string>
+    <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单与系统日历日程将保留，此操作不可撤销。</string>
     <string name="confirm_delete_template_in_use_title">模板正在使用中</string>
     <string name="confirm_delete_template_in_use_msg">模板「%1$s」已关联提醒（%2$s），不可删除。请先在「提醒管理」中修改或删除相关提醒后再试。</string>
 
@@ -62,7 +62,7 @@
     <string name="err_item_empty">事项名称不能为空</string>
     <string name="err_template_name_empty">请输入模板名称</string>
     <string name="confirm_reset_template_msg">模板名称与事项清单将被清空。</string>
-    <string name="confirm_delete_template_short">确认删除模板？已生成的清单及系统日历日程将同步删除，此操作不可撤销。</string>
+    <string name="confirm_delete_template_short">确认删除模板？已生成的清单与系统日历日程将保留，此操作不可撤销。</string>
 
     <!-- 提醒管理 -->
     <string name="reminder_list_title">提醒管理</string>
