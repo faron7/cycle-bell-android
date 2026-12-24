@@ -41,16 +41,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         } else {
             c.startService(svc);
         }
-
-        Intent show = new Intent(c, com.cyclebell.app.ui.RingActivity.class);
-        show.putExtra(EXTRA_REMINDER_ID, reminderId);
-        show.putExtra(EXTRA_TEMPLATE_ID, r.templateId);
-        show.putExtra(EXTRA_TIME_IDX, timeIdx);
-        show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        try {
-            c.startActivity(show);
-        } catch (Exception ignored) {
-        }
+        // RingService 前台服务就绪后会通过 handler.post 拉起全屏 RingActivity
     }
 
     /** 贪睡：N 分钟后用同一提醒再响一次（临时闹钟，不改动提醒规则） */

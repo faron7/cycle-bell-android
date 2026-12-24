@@ -40,8 +40,8 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 分隔线 -->
-    <View
+    <!-- 分隔线：用 TextView 模拟（RemoteViews 不支持原生 View） -->
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="8dp"

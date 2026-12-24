@@ -1,6 +1,7 @@
 package com.cyclebell.app.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -96,12 +97,12 @@ public class RingActivity extends Activity {
             tvRingStatus.setVisibility(View.VISIBLE);
         } else {
             StringBuilder sb = new StringBuilder();
-            for (String s : pending) sb.append("☐ ").append(s).append("\n");
+            for (String s : pending) sb.append("• ").append(s).append("\n");
             tvRingItems.setText(sb.toString());
         }
 
         findViewById(R.id.btnDismiss).setOnClickListener(v -> onDismiss());
-        findViewById(R.id.btnSnooze).setOnClickListener(v -> snooze());
+        findViewById(R.id.btnSnooze).setOnClickListener(v -> showSnoozeDialog());
     }
 
     private void onDismiss() {
@@ -114,12 +115,22 @@ public class RingActivity extends Activity {
         finish();
     }
 
-    private void snooze() {
+    private void showSnoozeDialog() {
+        final int[] opts = {5, 10, 15, 30, 60};
+        final String[] labels = new String[opts.length];
+        for (int i = 0; i < opts.length; i++) labels[i] = opts[i] + " 分钟后再提醒";
+        new AlertDialog.Builder(this)
+                .setTitle("稍后再提醒")
+                .setItems(labels, (d, which) -> snoozeAndFinish(opts[which]))
+                .show();
+    }
+
+    private void snoozeAndFinish(int min) {
         if (dismissed) return;
         dismissed = true;
         h.removeCallbacksAndMessages(null);
         ReminderReceiver.snooze(this, reminder.id, timeIdx,
-                System.currentTimeMillis() + 10 * 60_000L);
+                System.currentTimeMillis() + min * 60_000L);
         stopService(new Intent(this, RingService.class));
         finish();
     }

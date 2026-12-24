@@ -12,7 +12,10 @@ import android.media.AudioManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -38,12 +41,20 @@ public class RingService extends Service {
 
     private Ringtone ringtone;
     private Vibrator vibrator;
+    private PowerManager.WakeLock wakeLock;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean ringing = false;
 
     @Override
     public void onCreate() {
         super.onCreate();
         createChannel();
+        // 持有 WakeLock 保证 CPU 不睡，息屏后 RingActivity 不会被回收
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cyclebell:ring");
+            wakeLock.setReferenceCounted(false);
+        }
     }
 
     @Override
@@ -57,6 +68,24 @@ public class RingService extends Service {
         ringing = true;
         startForeground(NOTIF_ID, buildNotification(reminderId, templateId),
                 Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+
+        // 持有 WakeLock 保 CPU
+        if (wakeLock != null && !wakeLock.isHeld()) wakeLock.acquire(15 * 60 * 1000L);
+
+        // 前台服务就绪后拉起全屏页（绕过后台启动限制）
+        handler.post(() -> {
+            try {
+                Intent show = new Intent(this, com.cyclebell.app.ui.RingActivity.class);
+                show.putExtra(EXTRA_REMINDER_ID, reminderId);
+                show.putExtra(EXTRA_TEMPLATE_ID, templateId);
+                show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(show);
+            } catch (Exception ignored) {
+            }
+        });
+
         playRing();
         startVibrate();
         return START_STICKY;
@@ -107,11 +136,13 @@ public class RingService extends Service {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
-                .setAutoCancel(true)
+                .setOngoing(true)
+                .setAutoCancel(false)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(pi, true)
                 .setContentIntent(pi)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .build();
     }
 
@@ -145,6 +176,7 @@ public class RingService extends Service {
     @Override
     public void onDestroy() {
         ringing = false;
+        handler.removeCallbacksAndMessages(null);
         if (ringtone != null) {
             try { ringtone.stop(); } catch (Exception ignored) { }
             ringtone = null;
@@ -153,6 +185,7 @@ public class RingService extends Service {
             try { vibrator.cancel(); } catch (Exception ignored) { }
             vibrator = null;
         }
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         super.onDestroy();
     }
 
