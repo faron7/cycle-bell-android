@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cyclebell.app.R;
 import com.cyclebell.app.data.ChecklistStore;
 import com.cyclebell.app.data.TemplateStore;
+import com.cyclebell.app.scheduler.CalendarSync;
 import com.cyclebell.app.scheduler.ChecklistGenerator;
 import com.cyclebell.app.spi.ApiBridges;
 import com.cyclebell.app.spi.UpdateBridge;
@@ -59,8 +60,7 @@ public class MainActivity extends AppCompatActivity {
         rv.setAdapter(adapter);
 
         findViewById(R.id.btnAbout).setOnClickListener(v -> showAbout());
-        findViewById(R.id.btnGoTemplates).setOnClickListener(v ->
-                startActivity(new Intent(this, TemplateListActivity.class)));
+        findViewById(R.id.btnTodayAction).setOnClickListener(v -> showGenerateResetDialog());
         findViewById(R.id.tabTemplates).setOnClickListener(v ->
                 startActivity(new Intent(this, TemplateListActivity.class)));
         findViewById(R.id.tabReminders).setOnClickListener(v ->
@@ -104,6 +104,11 @@ public class MainActivity extends AppCompatActivity {
         tvDate.setText(df.format(System.currentTimeMillis()));
 
         List<ChecklistStore.Checklist> list = ChecklistStore.today(this);
+        // 生成/重置按钮文案：今日无清单 → 生成；有清单 → 重置
+        ((Button) findViewById(R.id.btnTodayAction)).setText(list.isEmpty()
+                ? getString(R.string.btn_gen_today)
+                : getString(R.string.btn_reset_today));
+
         int total = 0, done = 0;
         for (ChecklistStore.Checklist cl : list) {
             total += cl.total();
@@ -115,6 +120,25 @@ public class MainActivity extends AppCompatActivity {
         adapter.submit(list);
         emptyView.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
         rv.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * 底部「生成 / 重置今日待办清单」：今日清单未生成 → 生成；已生成 → 重置（删除后重建，已完成事项取消勾选）。
+     * 确定后按提醒驱动生成当日清单，并同步系统日历日程。
+     */
+    private void showGenerateResetDialog() {
+        boolean hasToday = !ChecklistStore.today(this).isEmpty();
+        new AlertDialog.Builder(this)
+                .setTitle(hasToday ? R.string.btn_reset_today : R.string.btn_gen_today)
+                .setMessage(hasToday ? R.string.confirm_reset_today : R.string.confirm_gen_today)
+                .setPositiveButton(R.string.btn_confirm, (d, w) -> {
+                    if (hasToday) ChecklistStore.deleteToday(this);
+                    ChecklistGenerator.ensureTodayGenerated(this); // 生成或按新快照重建
+                    CalendarSync.syncAll(this);                    // 同步系统日历日程
+                    refresh();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
     }
 
     /** 右上角「关于」：版本信息、作者、项目主页、联系方式、检查更新、开源许可 */

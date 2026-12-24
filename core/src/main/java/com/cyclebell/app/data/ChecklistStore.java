@@ -169,6 +169,14 @@ public class ChecklistStore {
         return of(c, templateId, todayKey());
     }
 
+    /** 删除今日全部清单（重置今日待办用） */
+    public static void deleteToday(Context c) {
+        String today = todayKey();
+        List<Checklist> list = load(c);
+        list.removeIf(cl -> today.equals(cl.dateKey));
+        save(c, list);
+    }
+
     /** 某模板某日期的清单（dateKey = yyyyMMdd） */
     public static Checklist of(Context c, long templateId, String dateKey) {
         if (dateKey == null) return null;

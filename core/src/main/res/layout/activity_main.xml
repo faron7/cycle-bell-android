@@ -57,6 +57,13 @@
             android:textSize="22sp"
             android:textStyle="bold"
             android:layout_marginTop="4dp" />
+
+        <!-- 生成 / 重置今日待办清单：今日无清单显示「生成」，有清单显示「重置」 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTodayAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -103,13 +110,6 @@
             android:textSize="14sp"
             android:gravity="center"
             android:layout_marginTop="10dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGoTemplates"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/btn_go_templates" />
     </LinearLayout>
 
     <!-- 底部 Tab -->

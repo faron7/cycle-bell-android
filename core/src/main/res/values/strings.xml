@@ -10,9 +10,12 @@
     <string name="deleted_template">已删除模板</string>
     <string name="empty_title">今日暂无待办清单</string>
     <string name="empty_hint">创建模板后，在提醒管理中添加提醒并选择该模板，系统将按提醒设置的日期与时间自动生成清单</string>
-    <string name="btn_go_templates">进入模板管理</string>
     <string name="tab_today">今日</string>
     <string name="tab_templates">模板</string>
+    <string name="btn_gen_today">生成今日待办清单</string>
+    <string name="btn_reset_today">重置今日待办清单</string>
+    <string name="confirm_gen_today">将生成今日待办清单，确定吗？</string>
+    <string name="confirm_reset_today">重置待办清单后，今日已完事项将取消勾选，确定吗？</string>
     <string name="tab_reminders">提醒</string>
     <string name="btn_api_service">接口服务</string>
     <string name="btn_about">关于</string>
