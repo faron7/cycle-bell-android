@@ -25,18 +25,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 今日待办清单桌面组件（4×5）。
- * 内容 = 今日清单里未完成的事项，按所属模板分组显示（模板名加粗蓝色标题）。
- * 全部完成或今日无清单时显示空态提示；点击组件打开 APP 主界面；
- * APP 内清单更新后组件同步刷新。
+ * 今日待办清单桌面组件。
+ * 内容 = 今日清单里未完成的事项，按所属模板分组显示。
+ * 现代卡片式设计：头部图标+标题+未完成计数徽章，底部分页栏（‹ 上一页 15/35 下一页 ›）。
  *
- * v0.26: 字号加大、列表项前加圆点、底部翻页按钮可查看所有待完成事项。
+ * v0.28: 重新设计组件外观，每页 15 条，底部分页栏含上/下页 + 页码。
  */
 public class ChecklistWidget extends AppWidgetProvider {
 
-    private static final int ITEMS_PER_PAGE = 8;
+    private static final int ITEMS_PER_PAGE = 15;
     private static final String PREFS_NAME = "widget_page_prefs";
     private static final String KEY_PREFIX = "page_";
+    private static final String ACTION_PREV = "com.cyclebell.app.widget.PREV_PAGE";
+    private static final String ACTION_NEXT = "com.cyclebell.app.widget.NEXT_PAGE";
 
     private static class Section {
         final String title;
@@ -92,45 +93,48 @@ public class ChecklistWidget extends AppWidgetProvider {
         boolean empty = undoneCount == 0;
         v.setViewVisibility(R.id.tv_widget_empty, empty ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setViewVisibility(R.id.tv_widget_items, empty ? android.view.View.GONE : android.view.View.VISIBLE);
-        v.setViewVisibility(R.id.btn_widget_next_page, empty ? android.view.View.GONE : android.view.View.VISIBLE);
+        v.setViewVisibility(R.id.widget_pager, empty ? android.view.View.GONE : android.view.View.VISIBLE);
+
+        // 右上角徽章：未完成事项 XX 条
         v.setTextViewText(R.id.tv_widget_count,
-                total > 0 ? (done + "/" + total) : "");
+                undoneCount > 0 ? c.getString(R.string.widget_undone_count, undoneCount) : "");
 
         if (!empty) {
-            // 展开为行：模板标题行 + 事项行（带圆点）
             List<CharSequence> lines = buildLines(c);
-
-            // 翻页
-            int totalPages = Math.max(1, (lines.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
+            int totalLines = lines.size();
+            int totalPages = Math.max(1, (totalLines + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
             int curPage = getCurrentPage(c, appWidgetId);
             if (curPage >= totalPages) curPage = totalPages - 1;
             saveCurrentPage(c, appWidgetId, curPage);
 
             int from = curPage * ITEMS_PER_PAGE;
-            int to = Math.min(from + ITEMS_PER_PAGE, lines.size());
+            int to = Math.min(from + ITEMS_PER_PAGE, totalLines);
+            int shownItems = to - from;
             SpannableStringBuilder sb = new SpannableStringBuilder();
             for (int k = from; k < to; k++) {
                 if (k > from) sb.append('\n');
                 sb.append(lines.get(k));
             }
-
             v.setTextViewText(R.id.tv_widget_items, sb);
 
-            // 翻页按钮
-            if (totalPages > 1) {
-                String btnText = (curPage + 1 >= totalPages)
-                        ? c.getString(R.string.widget_next_page).replace("▸", "↻")
-                        : c.getString(R.string.widget_next_page);
-                v.setTextViewText(R.id.btn_widget_next_page, btnText);
-                Intent nextIntent = new Intent(c, ChecklistWidget.class);
-                nextIntent.setAction("com.cyclebell.app.widget.NEXT_PAGE");
-                nextIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-                v.setOnClickPendingIntent(R.id.btn_widget_next_page,
-                        PendingIntent.getBroadcast(c, appWidgetId, nextIntent,
-                                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-            } else {
-                v.setViewVisibility(R.id.btn_widget_next_page, android.view.View.GONE);
-            }
+            // 页码：当页条数/总条数
+            v.setTextViewText(R.id.tv_widget_page, shownItems + "/" + totalLines);
+
+            // 上一页按钮
+            Intent prevIntent = new Intent(c, ChecklistWidget.class);
+            prevIntent.setAction(ACTION_PREV);
+            prevIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+            v.setOnClickPendingIntent(R.id.btn_widget_prev,
+                    PendingIntent.getBroadcast(c, appWidgetId * 2, prevIntent,
+                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+
+            // 下一页按钮
+            Intent nextIntent = new Intent(c, ChecklistWidget.class);
+            nextIntent.setAction(ACTION_NEXT);
+            nextIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+            v.setOnClickPendingIntent(R.id.btn_widget_next,
+                    PendingIntent.getBroadcast(c, appWidgetId * 2 + 1, nextIntent,
+                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
         m.updateAppWidget(appWidgetId, v);
     }
@@ -148,16 +152,21 @@ public class ChecklistWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
-        if ("com.cyclebell.app.widget.NEXT_PAGE".equals(intent.getAction())) {
+        String action = intent.getAction();
+        if (ACTION_PREV.equals(action) || ACTION_NEXT.equals(action)) {
             int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
             if (widgetId < 0) return;
             SharedPreferences sp = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             int curPage = sp.getInt(KEY_PREFIX + widgetId, 0);
-            // 重新构建行数据来算总页数
             List<CharSequence> lines = buildLines(c);
             int totalPages = Math.max(1, (lines.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
-            int nextPage = (curPage + 1) % totalPages;
-            sp.edit().putInt(KEY_PREFIX + widgetId, nextPage).apply();
+            int newPage;
+            if (ACTION_PREV.equals(action)) {
+                newPage = Math.max(0, curPage - 1);
+            } else {
+                newPage = Math.min(totalPages - 1, curPage + 1);
+            }
+            sp.edit().putInt(KEY_PREFIX + widgetId, newPage).apply();
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             updateView(c, m, widgetId);
         }

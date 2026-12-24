@@ -42,6 +42,7 @@ public class TemplateEditActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_template_edit);
+        HeaderBar.init(this, null);
 
         editingId = getIntent().getLongExtra(EXTRA_ID, -1);
         original = editingId > 0 ? TemplateStore.get(this, editingId) : null;

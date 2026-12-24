@@ -32,6 +32,7 @@ public class ReminderListActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_reminder_list);
+        HeaderBar.init(this, null);
 
         rv = findViewById(R.id.rvReminders);
         empty = findViewById(R.id.emptyReminders);

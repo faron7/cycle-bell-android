@@ -30,6 +30,7 @@ public class TemplateListActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_template_list);
+        HeaderBar.init(this, null);
 
         rv = findViewById(R.id.rvTemplates);
         empty = findViewById(R.id.emptyTemplates);

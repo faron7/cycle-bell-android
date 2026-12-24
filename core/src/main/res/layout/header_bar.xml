@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 全局头部栏：日期 + AI接口按钮 + 关于按钮，每个画面共用 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/tvDate"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/text_sub"
+        android:textSize="14sp" />
+
+    <!-- AI 接口版入口（基础版隐藏） -->
+    <ImageButton
+        android:id="@+id/btnApi"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/btn_api_service"
+        android:src="@drawable/ic_api"
+        android:visibility="gone" />
+
+    <!-- 关于 -->
+    <ImageButton
+        android:id="@+id/btnAbout"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/btn_about"
+        android:src="@drawable/ic_about" />
+</LinearLayout>

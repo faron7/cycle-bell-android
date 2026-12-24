@@ -6,48 +6,17 @@
     android:orientation="vertical"
     android:background="@color/bg">
 
+    <!-- 全局头部栏 -->
+    <include layout="@layout/header_bar" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="20dp"
         android:paddingEnd="16dp"
-        android:paddingTop="24dp"
+        android:paddingTop="0dp"
         android:paddingBottom="8dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tvDate"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:textColor="@color/text_sub"
-                android:textSize="14sp" />
-
-            <!-- 接口版入口（基础版隐藏）：AI 图标按钮 -->
-            <ImageButton
-                android:id="@+id/btnApi"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/btn_api_service"
-                android:src="@drawable/ic_api"
-                android:visibility="gone" />
-
-            <!-- 右上角「关于」：版本信息、项目主页、检查更新、开源许可 -->
-            <ImageButton
-                android:id="@+id/btnAbout"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/btn_about"
-                android:src="@drawable/ic_about" />
-        </LinearLayout>
 
         <TextView
             android:id="@+id/tvProgress"
