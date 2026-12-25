@@ -17,8 +17,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.cyclebell.app.R;
 import com.cyclebell.app.data.TemplateStore;
-import com.cyclebell.app.scheduler.ChecklistGenerator;
-import com.cyclebell.app.scheduler.ReminderScheduler;
+import com.cyclebell.app.scheduler.TodayChangeHandler;
 import com.cyclebell.app.spi.ApiBridges;
 
 import java.util.ArrayList;
@@ -138,11 +137,20 @@ public class TemplateEditActivity extends AppCompatActivity {
             t.reminders = original.reminders;
         }
 
-        TemplateStore.save(this, t);
-        // 模板事项变更 → 刷新关联提醒的系统日程描述（未完成事项）
-        ReminderScheduler.rescheduleTemplate(this, t.id);
-        // 补生成（按关联提醒的日期规则）
-        ChecklistGenerator.ensureTodayGenerated(this);
+        // 只与今日该事项清单的快照对照：内容有变才询问是否重置今日事项清单
+        if (TodayChangeHandler.templateTodayItemsChanged(this, t)) {
+            new AlertDialog.Builder(this)
+                    .setMessage(R.string.confirm_template_changed_reset_today)
+                    .setPositiveButton(R.string.btn_confirm, (d, w) -> doSave(t, true))
+                    .setNegativeButton(R.string.btn_cancel, (d, w) -> doSave(t, false))
+                    .show();
+        } else {
+            doSave(t, false);
+        }
+    }
+
+    private void doSave(TemplateStore.Template t, boolean resetToday) {
+        TodayChangeHandler.saveTemplate(this, t, resetToday);
         Toast.makeText(this, R.string.saved_success, Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();

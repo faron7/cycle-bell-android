@@ -140,7 +140,8 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.btn_confirm, (d, w) -> {
                     if (hasToday) ChecklistStore.deleteToday(this);
                     ChecklistGenerator.ensureTodayGenerated(this); // 按提醒日期规则生成
-                    CalendarSync.syncAll(this);                    // 同步系统日历日程
+                    // v0.40: 重置后只刷新当日日历事件描述（备注内容），不删事件、不改时间
+                    CalendarSync.refreshEventsDescForDate(this, ChecklistStore.todayKey());
                     refresh();
 
                     List<ChecklistStore.Checklist> after = ChecklistStore.today(this);

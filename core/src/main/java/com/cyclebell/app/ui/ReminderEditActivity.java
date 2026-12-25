@@ -22,6 +22,7 @@ import com.cyclebell.app.R;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.scheduler.ReminderScheduler;
+import com.cyclebell.app.scheduler.TodayChangeHandler;
 import com.cyclebell.app.spi.ApiBridges;
 
 import java.util.ArrayList;
@@ -225,6 +226,10 @@ public class ReminderEditActivity extends AppCompatActivity {
         }
         new TimePickerDialog(this, (view, hour, minute) -> {
             String value = String.format("%02d:%02d", hour, minute);
+            if (isGenerateWindow(value)) {
+                Toast.makeText(this, R.string.err_time_before_generate, Toast.LENGTH_LONG).show();
+                return;
+            }
             if (editIdx >= 0) {
                 if (!times.get(editIdx).equals(value) && times.contains(value)) {
                     Toast.makeText(this, R.string.err_dup_time_pick, Toast.LENGTH_SHORT).show();
@@ -238,7 +243,20 @@ public class ReminderEditActivity extends AppCompatActivity {
         }, defH, defM, true).show();   // true = 24 小时制
     }
 
+    /** 00:00–00:09 为每日生成事项清单时段，不可设为提醒时间 */
+    private static boolean isGenerateWindow(String hhmm) {
+        try {
+            return hhmm.startsWith("00:") && Integer.parseInt(hhmm.substring(3, 5)) < 10;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private void addTimeRow(String hhmm, boolean warn) {
+        if (isGenerateWindow(hhmm)) {
+            if (warn) Toast.makeText(this, R.string.err_time_before_generate, Toast.LENGTH_LONG).show();
+            return;
+        }
         if (times.size() >= 5) {
             if (warn) Toast.makeText(this, R.string.err_too_many_times, Toast.LENGTH_SHORT).show();
             return;
@@ -287,6 +305,12 @@ public class ReminderEditActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.err_dup_time_pick, Toast.LENGTH_SHORT).show();
             return;
         }
+        for (String hhmm : times) {
+            if (isGenerateWindow(hhmm)) {
+                Toast.makeText(this, R.string.err_time_before_generate, Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
 
         ReminderStore.Reminder r = new ReminderStore.Reminder();
         r.id = editingId;
@@ -325,12 +349,33 @@ public class ReminderEditActivity extends AppCompatActivity {
         r.enabled = switchEnabled.isChecked();
         r.excludeCompleted = r.type == ReminderStore.TYPE_WEEK ? cbExcludeCompletedWeek.isChecked()
                 : r.type == ReminderStore.TYPE_MONTH ? cbExcludeCompletedMonth.isChecked() : false;
-        // 保留已有日历事件映射，由 syncReminder 决定先删旧再写新
+        // 保留已有日历事件映射，由后续保存流程决定改时间还是重建
         ReminderStore.Reminder old = ReminderStore.get(this, r.id);
         if (old != null) r.calEventMap = old.calEventMap;
 
-        ReminderStore.save(this, r);
-        ReminderScheduler.syncReminder(this, r);
+        if (TodayChangeHandler.reminderTemplateChanged(old, r)) {
+            // 一、改变了关联事项清单
+            new AlertDialog.Builder(this)
+                    .setMessage(R.string.confirm_reminder_template_changed_reset_today)
+                    .setPositiveButton(R.string.btn_confirm, (d, w) -> doSave(old, r, true))
+                    .setNegativeButton(R.string.btn_cancel, (d, w) -> doSave(old, r, false))
+                    .show();
+        } else if (TodayChangeHandler.reminderPlanChanged(old, r)
+                && !TodayChangeHandler.matchesToday(r)) {
+            // 二、改变了日期/时间，且今天已不再命中
+            new AlertDialog.Builder(this)
+                    .setMessage(R.string.confirm_reminder_absent_today_reset)
+                    .setPositiveButton(R.string.btn_confirm, (d, w) -> doSave(old, r, true))
+                    .setNegativeButton(R.string.btn_cancel, (d, w) -> doSave(old, r, false))
+                    .show();
+        } else {
+            // 二、日期/时间变更后今天仍命中（含无变更、新建）：不弹窗、不改今日清单
+            doSave(old, r, false);
+        }
+    }
+
+    private void doSave(ReminderStore.Reminder old, ReminderStore.Reminder r, boolean resetToday) {
+        TodayChangeHandler.saveReminder(this, old, r, resetToday);
         Toast.makeText(this, R.string.saved_and_synced, Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();

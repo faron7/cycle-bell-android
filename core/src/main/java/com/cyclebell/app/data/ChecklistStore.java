@@ -252,14 +252,21 @@ public class ChecklistStore {
         return of(c, templateId, todayKey());
     }
 
-    /** 删除今日全部清单（重置今日待办用）；同时删除今日日历事件（由 generateFor 重建） */
+    /** 删除某事项清单在今日的快照（局部重置用） */
+    public static void deleteTodayOf(Context c, long templateId) {
+        String today = todayKey();
+        List<Checklist> list = load(c);
+        list.removeIf(cl -> templateId == cl.templateId && today.equals(cl.dateKey));
+        save(c, list);
+        com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
+    }
+
+    /** 删除今日全部清单（重置今日待办用）；日历事件不删不改时间，仅由调用方在清单重建后刷新描述 */
     public static void deleteToday(Context c) {
         String today = todayKey();
         List<Checklist> list = load(c);
         list.removeIf(cl -> today.equals(cl.dateKey));
         save(c, list);
-        // v0.16: 同步删除今日日历事件，重置后由 ChecklistGenerator 重建
-        CalendarSync.deleteEventsForDate(c, today);
         // 桌面组件同步刷新
         com.cyclebell.app.widget.ChecklistWidget.updateAll(c);
     }

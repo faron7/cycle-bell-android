@@ -127,8 +127,8 @@ public class ReminderScheduler {
         }
     }
 
-    /** 保存/编辑/启用状态变化后：重排闹钟 + 同步系统日历（先删旧再写新） */
-    public static void syncReminder(Context c, ReminderStore.Reminder r) {
+    /** 只重排某条提醒的闹钟，不触碰系统日历（时间仅变更时用） */
+    public static void rescheduleOne(Context c, ReminderStore.Reminder r) {
         if (r == null) return;
         cancel(c, r.id);
         if (r.enabled) {
@@ -136,6 +136,19 @@ public class ReminderScheduler {
                 scheduleOne(c, r, i);
             }
         }
+    }
+
+    /** 只重排某事项清单关联提醒的闹钟，不触碰系统日历 */
+    public static void rescheduleTemplateAlarmsOnly(Context c, long templateId) {
+        for (ReminderStore.Reminder r : ReminderStore.load(c)) {
+            if (r.templateId == templateId) rescheduleOne(c, r);
+        }
+    }
+
+    /** 保存/编辑/启用状态变化后：重排闹钟 + 同步系统日历（先删旧再写新） */
+    public static void syncReminder(Context c, ReminderStore.Reminder r) {
+        if (r == null) return;
+        rescheduleOne(c, r);
         CalendarSync.syncReminder(c, r);
     }
 

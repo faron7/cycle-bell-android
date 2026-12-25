@@ -459,7 +459,7 @@ public class ApiServer {
             o.put("reminders格式", "type(0=日循环,1=周循环,2=月循环)、weekMode(0=每日,2=法定休息日,3=工作日，仅日循环用)、"
                     + "weekdays(周循环用bitmask:bit0=星期一..bit6=星期日)、monthModes(月循环用bitmask:bit0=每月1日,bit1=前3日,bit2=前5日,bit3=15日,bit4=最后5日,bit5=最后3日,bit6=最后1日)、"
                     + "holidayMode(0=不限制,1=法定休息日不提醒,2=仅法定休息日提醒)、"
-                    + "times[](HH:mm,时 00–23/分 00–59,最多5个不重复)、templateId、important、enabled、"
+                    + "times[](HH:mm,时 00–23/分 00–59,不早于 00:10,最多5个不重复)、templateId、important、enabled、"
                     + "excludeCompleted(周循环=已完成事项本周不再提醒/月循环=已完成事项本月不再提醒,默认 true)");
             o.put("note", "任何增删改请求会让手机端进入「AI 操作中」锁定态（防并发写冲突），60 秒无请求自动解锁。");
         } catch (Exception e) { }
@@ -567,6 +567,9 @@ public class ApiServer {
                 if (!isValidHhmm(t)) {
                     return errJson("提醒时间无效：" + t + "（应为 HH:mm，时 00–23、分 00–59）");
                 }
+                if (isGenerateWindow(t)) {
+                    return errJson("00:00–00:09 为生成当日事项清单时段，提醒时间请设置在 00:10 及以后");
+                }
                 if (seen.add(t)) r.times.add(t);
             }
             if ((r.weekMode == ReminderStore.WEEK_REST && r.holidayMode == ReminderStore.HOLIDAY_WORK)
@@ -594,6 +597,13 @@ public class ApiServer {
         int h = Integer.parseInt(t.substring(0, 2));
         int m = Integer.parseInt(t.substring(3, 5));
         return h >= 0 && h <= 23 && m >= 0 && m <= 59;
+    }
+
+    /** 00:00–00:09 为每日生成事项清单时段，不可设为提醒时间 */
+    private static boolean isGenerateWindow(String t) {
+        int h = Integer.parseInt(t.substring(0, 2));
+        int m = Integer.parseInt(t.substring(3, 5));
+        return h == 0 && m < 10;
     }
 
     private String checklistsJson(String date) {

@@ -163,32 +163,157 @@ public class CalendarSync {
     }
 
     /**
-     * v0.16: 删除某日期的所有日历事件（重置今日待办时调用）。
-     * 遍历所有提醒的 calEventMap，删除匹配 dateKey 的事件并清空映射。
+     * v0.40: 重置今日事项清单时刷新某日期的日历事件描述（只改备注内容，
+     * 不删除事件、不改时间；过期日程同样保留，仅更新内容）。
+     * 遍历所有提醒的 calEventMap，对匹配 dateKey 的事件用最新未完成事项改写描述。
      */
-    public static void deleteEventsForDate(Context c, String dateKey) {
+    public static void refreshEventsDescForDate(Context c, String dateKey) {
         if (!CalendarBridge.hasWritePermission(c) || dateKey == null) return;
         for (ReminderStore.Reminder r : ReminderStore.load(c)) {
             if (r.calEventMap == null || r.calEventMap.isEmpty()) continue;
             try {
                 org.json.JSONObject o = new org.json.JSONObject(r.calEventMap);
-                List<Long> toDelete = new ArrayList<>();
-                List<String> toRemove = new ArrayList<>();
+                String freshDesc = buildPendingDesc(c, r, dateKey);
                 java.util.Iterator<String> it = o.keys();
                 while (it.hasNext()) {
                     String key = it.next();
                     if (key.length() >= 9 && key.substring(0, 8).equals(dateKey) && key.charAt(8) == '_') {
                         long evId = o.optLong(key, -1);
-                        if (evId > 0) toDelete.add(evId);
-                        toRemove.add(key);
+                        if (evId > 0) CalendarBridge.updateDescription(c, evId, freshDesc);
                     }
                 }
-                if (!toDelete.isEmpty()) CalendarBridge.deleteEventsByIds(c, toDelete);
-                for (String k : toRemove) o.remove(k);
-                r.calEventMap = o.toString();
-                ReminderStore.save(c, r);
             } catch (Exception ignored) {
             }
+        }
+    }
+
+    /** 判断 calEventMap 的键是否属于指定日期（格式 yyyyMMdd_HHmm） */
+    private static boolean isDateKey(String key, String dateKey) {
+        return key != null && dateKey != null && key.length() >= 9
+                && key.substring(0, 8).equals(dateKey) && key.charAt(8) == '_';
+    }
+
+    /** 计算某日期某时间点对应的毫秒时间戳 */
+    private static long startMsOf(Calendar cal, String hhmm) {
+        String[] parts = hhmm == null ? new String[0] : hhmm.split(":");
+        if (parts.length != 2) return -1;
+        try {
+            Calendar at = (Calendar) cal.clone();
+            at.set(Calendar.HOUR_OF_DAY, Integer.parseInt(parts[0]));
+            at.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
+            at.set(Calendar.SECOND, 0);
+            at.set(Calendar.MILLISECOND, 0);
+            return at.getTimeInMillis();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    /**
+     * 事项清单编辑保存后：刷新关联提醒在指定日期的日历标题与备注，
+     * 不删除事件、不改时间（含过期日程）。
+     */
+    public static void refreshEventsForTemplate(Context c, long templateId, String dateKey) {
+        if (!CalendarBridge.hasWritePermission(c) || dateKey == null) return;
+        TemplateStore.Template t = TemplateStore.get(c, templateId);
+        for (ReminderStore.Reminder r : ReminderStore.load(c)) {
+            if (r.templateId != templateId || r.calEventMap == null || r.calEventMap.isEmpty()) continue;
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(r.calEventMap);
+                String freshDesc = buildPendingDesc(c, r, dateKey);
+                java.util.Iterator<String> it = o.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    if (!isDateKey(key, dateKey)) continue;
+                    long evId = o.optLong(key, -1);
+                    if (evId <= 0) continue;
+                    String hhmm = key.substring(9);
+                    String title = t == null ? null : CalendarBridge.TAG_PREFIX + t.name + " " + hhmm;
+                    CalendarBridge.updateTitleAndDesc(c, evId, title, freshDesc);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /**
+     * 提醒的日期/时间变更、但今天仍命中时：只把该提醒今日已有的日历事件改到新时间点，
+     * 并同步标题与备注；不删除旧事件、不重置今日事项清单。
+     * 旧事件按时间点顺序与新时间点一一对应，多出的时间点按需补写，多余的旧事件删除。
+     */
+    public static void updateReminderEventsForToday(Context c, ReminderStore.Reminder oldR,
+                                                    ReminderStore.Reminder newR,
+                                                    String dateKey, Calendar cal) {
+        if (c == null || newR == null || dateKey == null || !CalendarBridge.hasWritePermission(c)) return;
+        TemplateStore.Template t = TemplateStore.get(c, newR.templateId);
+        if (t == null) return;
+
+        List<String> oldTimes = new ArrayList<>();
+        org.json.JSONObject oldMap = null;
+        if (oldR != null && oldR.calEventMap != null && !oldR.calEventMap.isEmpty()) {
+            try {
+                oldMap = new org.json.JSONObject(oldR.calEventMap);
+                java.util.Iterator<String> it = oldMap.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    if (isDateKey(key, dateKey)) oldTimes.add(key.substring(9));
+                }
+                Collections.sort(oldTimes);
+            } catch (Exception ignored) {
+            }
+        }
+        List<String> newTimes = new ArrayList<>(newR.times);
+        Collections.sort(newTimes);
+
+        try {
+            org.json.JSONObject newMap = new org.json.JSONObject();
+            try {
+                if (newR.calEventMap != null && !newR.calEventMap.isEmpty()) {
+                    newMap = new org.json.JSONObject(newR.calEventMap);
+                }
+            } catch (Exception ignored) {
+            }
+        // 先清掉本提醒当日旧键，避免时间点重排时键残留
+        List<String> toRemove = new ArrayList<>();
+        java.util.Iterator<String> kit = newMap.keys();
+        while (kit.hasNext()) {
+            String k = kit.next();
+            if (isDateKey(k, dateKey)) toRemove.add(k);
+        }
+        for (String k : toRemove) newMap.remove(k);
+
+        String freshDesc = buildPendingDesc(c, newR, dateKey);
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < newTimes.size(); i++) {
+            String hhmm = newTimes.get(i);
+            long startMs = startMsOf(cal, hhmm);
+            if (startMs < 0) continue;
+            String title = CalendarBridge.TAG_PREFIX + t.name + " " + hhmm;
+            long evId = -1;
+            if (oldMap != null && i < oldTimes.size()) {
+                evId = oldMap.optLong(dateKey + "_" + oldTimes.get(i), -1);
+            }
+            if (evId > 0) {
+                // 直接改已有事件的时间（过期日程也保留，不删除）
+                CalendarBridge.updateEvent(c, evId, title, freshDesc, startMs);
+                newMap.put(dateKey + "_" + hhmm, evId);
+            } else if (startMs > now) {
+                long created = CalendarBridge.writeEvent(c, title, freshDesc, startMs, newR.important);
+                if (created > 0) newMap.put(dateKey + "_" + hhmm, created);
+            }
+        }
+        // 时间点减少 → 删除多余的旧事件
+        if (oldMap != null && oldTimes.size() > newTimes.size()) {
+            List<Long> extra = new ArrayList<>();
+            for (int i = newTimes.size(); i < oldTimes.size(); i++) {
+                long id = oldMap.optLong(dateKey + "_" + oldTimes.get(i), -1);
+                if (id > 0) extra.add(id);
+            }
+            CalendarBridge.deleteEventsByIds(c, extra);
+        }
+            newR.calEventMap = newMap.toString();
+            ReminderStore.save(c, newR);
+        } catch (Exception ignored) {
         }
     }
 

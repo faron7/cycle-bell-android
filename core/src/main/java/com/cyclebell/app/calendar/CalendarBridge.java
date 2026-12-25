@@ -184,6 +184,39 @@ public class CalendarBridge {
         }
     }
 
+    /** 只更新日程标题与描述（不改时间，不动重要提醒标记） */
+    public static boolean updateTitleAndDesc(Context c, long eventId, String title, String desc) {
+        if (!hasWritePermission(c) || eventId <= 0) return false;
+        try {
+            ContentValues v = new ContentValues();
+            if (title != null) v.put(CalendarContract.Events.TITLE, title);
+            v.put(CalendarContract.Events.DESCRIPTION, desc == null ? "" : desc);
+            Uri uri = CalendarContract.Events.CONTENT_URI.buildUpon()
+                    .appendPath(String.valueOf(eventId)).build();
+            return c.getContentResolver().update(uri, v, null, null) > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /** 只更新日程的时间与内容（保留事件 ID 与重要提醒标记，不删除旧日程） */
+    public static boolean updateEvent(Context c, long eventId, String title, String desc, long startMs) {
+        if (!hasWritePermission(c) || eventId <= 0) return false;
+        try {
+            long start = (startMs / 60000L) * 60000L;
+            ContentValues v = new ContentValues();
+            if (title != null) v.put(CalendarContract.Events.TITLE, title);
+            v.put(CalendarContract.Events.DESCRIPTION, desc == null ? "" : desc);
+            v.put(CalendarContract.Events.DTSTART, start);
+            v.put(CalendarContract.Events.DTEND, start + 30 * 60000L);
+            Uri uri = CalendarContract.Events.CONTENT_URI.buildUpon()
+                    .appendPath(String.valueOf(eventId)).build();
+            return c.getContentResolver().update(uri, v, null, null) > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     /** 按 ID 列表批量删除事件 */
     public static void deleteEventsByIds(Context c, List<Long> ids) {
         if (ids == null) return;

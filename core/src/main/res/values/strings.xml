@@ -122,6 +122,7 @@
     <string name="err_too_many_times">最多支持 5 个提醒时间点</string>
     <string name="err_dup_time">时间点 %1$s 已存在，请勿重复添加</string>
     <string name="err_dup_time_pick">该时间点已存在，请选择其他时间</string>
+    <string name="err_time_before_generate">00:00–00:09 为生成当日事项清单时段，提醒时间请设置在 00:10 及以后</string>
     <string name="err_weekdays_empty">周循环请至少选择一个星期（可点「全选」）</string>
     <string name="err_select_template">请选择事项清单</string>
     <string name="saved_and_synced">已保存并同步日历日程</string>
@@ -201,4 +202,9 @@
     <string name="restore_reminder_new">新建提醒：%1$s</string>
     <string name="restore_done">恢复完成：覆盖事项清单 %1$d 个、新建事项清单 %2$d 个、覆盖提醒 %3$d 条、新建提醒 %4$d 条</string>
     <string name="err_template_name_duplicate">事项清单名称「%1$s」已存在，请换一个名称</string>
+
+    <!-- 保存时对照今日事项清单的重置确认 -->
+    <string name="confirm_template_changed_reset_today">该事项清单内容变更，是否重置今日事项清单？</string>
+    <string name="confirm_reminder_template_changed_reset_today">提醒事项清单已变更，是否重置今日事项清单？</string>
+    <string name="confirm_reminder_absent_today_reset">今日已无此提醒，是否重置今日事项清单？</string>
 </resources>
