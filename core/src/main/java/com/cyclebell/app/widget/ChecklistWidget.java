@@ -35,7 +35,7 @@ import java.util.Map;
  */
 public class ChecklistWidget extends AppWidgetProvider {
 
-    private static final int ITEMS_PER_PAGE = 14;
+    private static final int ITEMS_PER_PAGE = 8;
     private static final String PREFS_NAME = "widget_page_prefs";
     private static final String KEY_PREFIX = "page_";
     private static final String ACTION_PREV = "com.cyclebell.app.widget.PREV_PAGE";

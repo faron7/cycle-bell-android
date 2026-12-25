@@ -51,7 +51,7 @@ public class ReminderEditActivity extends AppCompatActivity {
     private Spinner spTemplate;
     private MaterialSwitch switchImportant, switchEnabled;
     private TextView tvPageTitle;
-    private Button btnReset, btnDelete;
+    private Button btnResetDelete;
     private CheckBox cbWeekAll;
     private CheckBox cbMonthMid;
     private CheckBox cbMonthStart, cbMonthFirst3, cbMonthFirst5;
@@ -92,16 +92,16 @@ public class ReminderEditActivity extends AppCompatActivity {
         switchImportant = findViewById(R.id.switchImportant);
         switchEnabled = findViewById(R.id.switchEnabled);
         tvPageTitle = findViewById(R.id.tvPageTitle);
-        btnReset = findViewById(R.id.btnReset);
-        btnDelete = findViewById(R.id.btnDelete);
+        btnResetDelete = findViewById(R.id.btnResetDelete);
 
         int[] cbIds = {R.id.cbMon, R.id.cbTue, R.id.cbWed, R.id.cbThu, R.id.cbFri, R.id.cbSat, R.id.cbSun};
         for (int i = 0; i < 7; i++) weekBoxes[i] = findViewById(cbIds[i]);
 
         // 新建页右下角「重置」，编辑页右下角「删除」（照日历闹钟口径）
         tvPageTitle.setText(isNew ? R.string.reminder_new_title : R.string.reminder_edit_title);
-        btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
-        btnDelete.setVisibility(isNew ? View.GONE : View.VISIBLE);
+        btnResetDelete.setText(isNew ? R.string.btn_reset : R.string.btn_delete);
+        btnResetDelete.setTextColor(getResources().getColor(
+                isNew ? android.R.color.holo_orange_dark : R.color.danger, null));
 
         // 模板下拉：首项为「-请选择-」占位项（不可选，仅作默认提示）
         List<String> names = new ArrayList<>();
@@ -202,8 +202,11 @@ public class ReminderEditActivity extends AppCompatActivity {
 
         findViewById(R.id.btnAddTime).setOnClickListener(v -> pickTime(-1));
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
-        btnReset.setOnClickListener(v -> confirmReset());
-        btnDelete.setOnClickListener(v -> confirmDelete());
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        btnResetDelete.setOnClickListener(v -> {
+            if (isNew) confirmReset();
+            else confirmDelete();
+        });
     }
 
     private void syncTypeVisibility() {

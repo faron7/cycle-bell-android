@@ -172,4 +172,8 @@
     <string name="check_update_title">检查更新</string>
     <string name="version_unknown">未知</string>
     <string name="drag_to_reorder">拖动排序</string>
+    <string name="btn_back">返回</string>
+    <string name="edit_item">编辑事项名称</string>
+    <string name="confirm_delete_item_title">删除事项</string>
+    <string name="confirm_delete_item_msg">确定删除「%1$s」吗？</string>
 </resources>

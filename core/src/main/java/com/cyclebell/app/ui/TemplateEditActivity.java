@@ -53,6 +53,9 @@ public class TemplateEditActivity extends AppCompatActivity {
         boolean isNew = (original == null);
         if (original != null) itemNames.addAll(original.items);
 
+        ((TextView) findViewById(R.id.tvPageTitle)).setText(
+                isNew ? R.string.template_new_title : R.string.template_edit_title);
+
         etName = findViewById(R.id.etName);
         etNewItem = findViewById(R.id.etNewItem);
         if (original != null) etName.setText(original.name);
@@ -87,10 +90,10 @@ public class TemplateEditActivity extends AppCompatActivity {
         };
         new ItemTouchHelper(cb).attachToRecyclerView(rvItems);
 
-        MaterialButton btnReset = findViewById(R.id.btnReset);
-        MaterialButton btnDelete = findViewById(R.id.btnDelete);
-        btnReset.setVisibility(isNew ? View.VISIBLE : View.GONE);
-        btnDelete.setVisibility(isNew ? View.GONE : View.VISIBLE);
+        MaterialButton btnResetDelete = findViewById(R.id.btnResetDelete);
+        btnResetDelete.setText(isNew ? R.string.btn_reset : R.string.btn_delete);
+        btnResetDelete.setTextColor(getResources().getColor(
+                isNew ? android.R.color.holo_orange_dark : R.color.danger, null));
 
         findViewById(R.id.btnAddItem).setOnClickListener(v -> {
             String s = etNewItem.getText().toString().trim();
@@ -105,8 +108,11 @@ public class TemplateEditActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
-        btnReset.setOnClickListener(v -> confirmReset());
-        btnDelete.setOnClickListener(v -> deleteTemplate());
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        btnResetDelete.setOnClickListener(v -> {
+            if (isNew) confirmReset();
+            else deleteTemplate();
+        });
     }
 
     private void save() {
@@ -188,10 +194,38 @@ public class TemplateEditActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(VH h, int pos) {
             h.tv.setText(itemNames.get(pos));
+            // 编辑事项名称
+            h.btnEdit.setOnClickListener(v -> {
+                final String old = itemNames.get(pos);
+                android.widget.EditText et = new android.widget.EditText(TemplateEditActivity.this);
+                et.setText(old);
+                et.setSingleLine(true);
+                new AlertDialog.Builder(TemplateEditActivity.this)
+                        .setTitle(R.string.edit_item)
+                        .setView(et)
+                        .setPositiveButton(R.string.btn_confirm, (d, w) -> {
+                            String nv = et.getText().toString().trim();
+                            if (!nv.isEmpty() && !nv.equals(old)) {
+                                itemNames.set(pos, nv);
+                                notifyItemChanged(pos);
+                            }
+                        })
+                        .setNegativeButton(R.string.btn_cancel, null)
+                        .show();
+            });
+            // 删除（带确认）
             h.btnRemove.setOnClickListener(v -> {
-                itemNames.remove(pos);
-                notifyItemRemoved(pos);
-                notifyItemRangeChanged(pos, itemNames.size() - pos);
+                final String name = itemNames.get(pos);
+                new AlertDialog.Builder(TemplateEditActivity.this)
+                        .setTitle(R.string.confirm_delete_item_title)
+                        .setMessage(getString(R.string.confirm_delete_item_msg, name))
+                        .setPositiveButton(R.string.btn_delete, (d, w) -> {
+                            itemNames.remove(pos);
+                            notifyItemRemoved(pos);
+                            notifyItemRangeChanged(pos, itemNames.size() - pos);
+                        })
+                        .setNegativeButton(R.string.btn_cancel, null)
+                        .show();
             });
         }
 
@@ -202,11 +236,12 @@ public class TemplateEditActivity extends AppCompatActivity {
 
         class VH extends RecyclerView.ViewHolder {
             TextView tv;
-            android.widget.ImageButton btnRemove;
+            android.widget.ImageButton btnEdit, btnRemove;
 
             VH(View v) {
                 super(v);
                 tv = v.findViewById(R.id.tvEditEntry);
+                btnEdit = v.findViewById(R.id.btnEditEntry);
                 btnRemove = v.findViewById(R.id.btnRemoveEntry);
             }
         }
