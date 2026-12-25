@@ -16,7 +16,7 @@ public class CycleBellAiApp extends Application {
         super.onCreate();
         ApiBridges.register(new AiApiBridge(this));
         ApiBridges.registerUpdate(new AiUpdateBridge(this));
-        // 与基础版共用启动初始化：补生成清单 + 链式闹钟 + 重排提醒 + 滚动续期系统日程
+        // 与基础版共用启动初始化：补生成清单 + 每日生成链式闹钟
         App.init(this);
     }
 }

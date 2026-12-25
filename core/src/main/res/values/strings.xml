@@ -130,22 +130,9 @@
     <string name="confirm_delete_reminder_title">确认删除提醒？</string>
     <string name="confirm_delete_reminder_msg">关联的系统日历日程将同步删除，此操作不可撤销。</string>
 
-    <!-- 全屏提醒 -->
-    <string name="ring_title">待办提醒</string>
-    <string name="ring_dismiss">确认</string>
-    <string name="ring_snooze">10 分钟后再次提醒</string>
-    <string name="ring_no_checklist">当日清单尚未生成</string>
-    <string name="ring_all_done">当日清单已全部完成</string>
-    <string name="ring_channel_name">事不忘提醒</string>
-    <string name="ring_channel_desc">到达提醒时间时响铃</string>
-    <string name="ring_notif_title">事不忘提醒</string>
-    <string name="ring_notif_text">点击查看当日待办清单</string>
-    <string name="ring_time_format">%1$s · 重要提醒</string>
-    <string name="ring_pending_prefix">未完成：%1$s</string>
-
     <!-- 关于 -->
     <string name="about_title">关于</string>
-    <string name="about_subtitle">周期清单与系统日历双提醒 · 无广告 · 无统计</string>
+    <string name="about_subtitle">周期清单与系统日历日程提醒 · 无广告 · 无统计</string>
     <string name="about_author">作者</string>
     <string name="about_author_value">faron7</string>
     <string name="about_project">项目</string>

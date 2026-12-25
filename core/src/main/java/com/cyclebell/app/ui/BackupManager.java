@@ -24,7 +24,6 @@ import com.cyclebell.app.R;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.scheduler.CalendarSync;
-import com.cyclebell.app.scheduler.ReminderScheduler;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -497,14 +496,12 @@ public class BackupManager {
                 .setTitle(R.string.restore_confirm_title)
                 .setView(wrap)
                 .setPositiveButton(R.string.btn_confirm, (d, w) -> {
-                    // 清掉旧提醒的闹钟与系统日历事件，避免覆盖后残留
+                    // 清掉旧提醒的系统日历事件，避免覆盖后残留
                     for (ReminderStore.Reminder r : curReminders) {
-                        ReminderScheduler.cancel(a, r.id);
                         CalendarSync.deleteReminderEvents(a, r);
                     }
                     TemplateStore.save(a, finalTemplates);
                     ReminderStore.save(a, finalReminders);
-                    ReminderScheduler.rescheduleAll(a);
                     Toast.makeText(a, a.getString(R.string.restore_done,
                             fo, fn, ro, rn), Toast.LENGTH_LONG).show();
                     a.finish();

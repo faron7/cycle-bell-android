@@ -41,8 +41,6 @@ public class TodayChangeHandler {
     /** 事项清单保存落盘（resetToday=true 时只重建该清单的今日快照） */
     public static void saveTemplate(Context c, TemplateStore.Template t, boolean resetToday) {
         TemplateStore.save(c, t);
-        // 只重排关联提醒的闹钟，不删当日日历事件（避免改时间）
-        ReminderScheduler.rescheduleTemplateAlarmsOnly(c, t.id);
         String today = ChecklistStore.todayKey();
         if (resetToday) {
             ChecklistStore.deleteTodayOf(c, t.id);
@@ -82,7 +80,7 @@ public class TodayChangeHandler {
                                     ReminderStore.Reminder r, boolean resetToday) {
         if (old == null) {
             ReminderStore.save(c, r);
-            ReminderScheduler.syncReminder(c, r);
+            CalendarSync.syncReminder(c, r);
             ChecklistGenerator.ensureTodayGenerated(c);
             return;
         }
@@ -94,8 +92,8 @@ public class TodayChangeHandler {
         ReminderStore.save(c, r);
 
         if (!sameTemplate) {
-            // 换了事项清单：当日日历按新提醒重建 + 重排闹钟
-            ReminderScheduler.syncReminder(c, r);
+            // 换了事项清单：当日日历按新提醒重建
+            CalendarSync.syncReminder(c, r);
             if (resetToday) {
                 if (!hasOtherActiveReminderForTemplate(c, old.templateId, r.id, cal, today)) {
                     ChecklistStore.deleteTodayOf(c, old.templateId);
@@ -104,8 +102,7 @@ public class TodayChangeHandler {
                 ChecklistGenerator.ensureTodayGenerated(c);
             }
         } else if (stillToday) {
-            // 今天仍命中：不改今日清单、只改日历对应时间 + 重排闹钟
-            ReminderScheduler.rescheduleOne(c, r);
+            // 今天仍命中：不改今日清单、只改日历对应时间
             if (old.important != r.important) {
                 // 重要提醒标记变化需重建当日事件才能生效
                 CalendarSync.syncReminder(c, r);
@@ -114,7 +111,6 @@ public class TodayChangeHandler {
             }
         } else {
             // 今天不再命中：清除当日旧日历事件；确认后删除今日该提醒对应的事项清单
-            ReminderScheduler.rescheduleOne(c, r);
             CalendarSync.syncReminder(c, r);
             if (resetToday && !hasOtherActiveReminderForTemplate(c, old.templateId, r.id, cal, today)) {
                 ChecklistStore.deleteTodayOf(c, old.templateId);

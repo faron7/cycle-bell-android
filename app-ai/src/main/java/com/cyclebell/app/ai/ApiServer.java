@@ -3,8 +3,8 @@ package com.cyclebell.app.ai;
 import com.cyclebell.app.data.ChecklistStore;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
+import com.cyclebell.app.scheduler.CalendarSync;
 import com.cyclebell.app.scheduler.ChecklistGenerator;
-import com.cyclebell.app.scheduler.ReminderScheduler;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -308,7 +308,6 @@ public class ApiServer {
                         code = 409;
                         resp = errJson("该事项清单正被 " + linked + " 条提醒关联，无法删除；请先删除或修改关联提醒");
                     } else {
-                        ReminderScheduler.removeTemplate(app, id);
                         TemplateStore.delete(app, id);
                         resp = okJson("事项清单已删除");
                     }
@@ -326,7 +325,7 @@ public class ApiServer {
                     code = 404;
                     resp = errJson("提醒不存在：" + id);
                 } else {
-                    ReminderScheduler.removeReminder(app, id);
+                    CalendarSync.removeReminder(app, id);
                     resp = okJson("提醒已删除");
                 }
             } else if ("GET".equals(method) && path.equals("/api/checklists")) {
@@ -507,7 +506,7 @@ public class ApiServer {
             t.autoGenerate = true; // 自动生成强制开启
             t.genWeekday = o.optInt("genWeekday", 1);
             if (TemplateStore.save(app, t) <= 0) return errJson("事项清单名称已存在：" + t.name);
-            ReminderScheduler.rescheduleTemplate(app, t.id);
+            CalendarSync.refreshEventsForTemplate(app, t.id, ChecklistStore.todayKey());
             ChecklistGenerator.ensureTodayGenerated(app); // 按关联提醒的日期规则补生成
             return okJson((create ? "已新建事项清单「" : "已更新事项清单「") + t.name + "」");
         } catch (Exception e) {
@@ -540,7 +539,7 @@ public class ApiServer {
         }});
     }
 
-    /** 新建 / 更新独立提醒；保存后自动同步闹钟与系统日程 */
+    /** 新建 / 更新独立提醒；保存后自动同步系统日历日程 */
     private String saveReminder(byte[] body, boolean create, long id) {
         try {
             JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
@@ -584,7 +583,7 @@ public class ApiServer {
             ReminderStore.Reminder old = ReminderStore.get(app, r.id);
             if (old != null) r.calEventMap = old.calEventMap;
             ReminderStore.save(app, r);
-            ReminderScheduler.syncReminder(app, r);
+            CalendarSync.syncReminder(app, r);
             return okJson((create ? "已新建提醒（已同步日程）" : "已更新提醒（已同步日程）"));
         } catch (Exception e) {
             return errJson("提醒数据格式错误：" + e.getMessage());

@@ -73,6 +73,13 @@ public class CalendarSync {
         }
     }
 
+    /** 删除一条提醒：清除其系统日历日程 + 删除提醒数据（提醒仅靠日历日程触发） */
+    public static void removeReminder(Context c, long reminderId) {
+        ReminderStore.Reminder r = ReminderStore.get(c, reminderId);
+        if (r != null) deleteReminderEvents(c, r);
+        ReminderStore.delete(c, reminderId);
+    }
+
     /**
      * 保存/编辑提醒时同步本日的日历事件：先删当日旧事件，再按新设置重建
      * （提醒时间/描述/重要标记变更后，当日日程随之更新）。

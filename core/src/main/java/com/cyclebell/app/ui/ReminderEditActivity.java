@@ -21,7 +21,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.cyclebell.app.R;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
-import com.cyclebell.app.scheduler.ReminderScheduler;
+import com.cyclebell.app.scheduler.CalendarSync;
 import com.cyclebell.app.scheduler.TodayChangeHandler;
 import com.cyclebell.app.spi.ApiBridges;
 
@@ -34,7 +34,7 @@ import java.util.Set;
 /**
  * 新建 / 编辑提醒（v0.04）：
  * 提醒类型（周循环/月循环）+ 重复日期 + 节假日设置 + 最多 5 个不重复时间点（24 小时制）
- * + 选择模板 + 重要提醒。保存后自动同步系统日程与本地闹钟；编辑/删除同样同步。
+ * + 选择事项清单 + 重要提醒。保存后自动同步系统日历日程；编辑/删除同样同步。
  */
 public class ReminderEditActivity extends AppCompatActivity {
 
@@ -416,7 +416,7 @@ public class ReminderEditActivity extends AppCompatActivity {
                 .setTitle(R.string.confirm_delete_reminder_title)
                 .setMessage(R.string.confirm_delete_reminder_msg)
                 .setPositiveButton(R.string.btn_delete, (d, w) -> {
-                    ReminderScheduler.removeReminder(this, editingId);
+                    CalendarSync.removeReminder(this, editingId);
                     setResult(RESULT_OK);
                     finish();
                 })

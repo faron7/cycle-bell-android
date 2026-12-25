@@ -5,6 +5,17 @@
 
 ---
 
+## v0.42（2026-12-26）
+
+**移除 App 内置闹钟与全屏响铃，提醒统一交由系统日历日程触发**：
+
+- **删除 App 内提醒链路**：移除到点广播 `ReminderReceiver`、响铃前台服务 `RingService`、全屏提醒页 `RingActivity`（含贪睡与「我知道了」）、闹钟调度 `ReminderScheduler` 及对应布局、主题与 `ring_*` 文案
+- **精简权限**：移除 `USE_FULL_SCREEN_INTENT`、`VIBRATE`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`，以及响应中的组件声明；保留 `SCHEDULE_EXACT_ALARM`（每日 0:05 清单生成闹钟）、`POST_NOTIFICATIONS`（接口版更新通知）、`WAKE_LOCK`（接口版会话保活）
+- **同步路径改为纯日历**：提醒新增/编辑/删除/禁用、事项清单保存、备份恢复、接口版增删改均直接同步系统日历事件；同时修复 v0.41 中点「我知道了」导致当日日程被删的问题（该链路已整体移除）
+- **保留功能不变**：每日 0:05 自动生成当日事项清单、系统日历日程的创建/更新/删除、`重要提醒` 标记、勾选事项后同步日程描述、提醒时间 00:10 下限校验，以及桌面组件、备份恢复、接口版全部能力
+
+---
+
 ## v0.41（2026-12-26）
 
 **今日事项清单重置口径细化 + 保存时对照今日清单局部重置 + 提醒时间下限校验**：

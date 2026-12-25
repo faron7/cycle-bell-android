@@ -8,7 +8,6 @@ import android.widget.Toast;
 import com.cyclebell.app.R;
 import com.cyclebell.app.data.ReminderStore;
 import com.cyclebell.app.data.TemplateStore;
-import com.cyclebell.app.scheduler.ReminderScheduler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +55,7 @@ public final class TemplateDeleteGuard {
                 .setTitle(R.string.confirm_delete_template_title)
                 .setMessage(ctx.getString(R.string.confirm_delete_template_msg, name))
                 .setPositiveButton(R.string.btn_delete, (d, w) -> {
-                    ReminderScheduler.removeTemplate(ctx, t.id);
+                    TemplateStore.delete(ctx, t.id);
                     TemplateStore.delete(ctx, t.id);
                     Toast.makeText(ctx, R.string.deleted_success, Toast.LENGTH_SHORT).show();
                     if (afterDeleted != null) afterDeleted.run();

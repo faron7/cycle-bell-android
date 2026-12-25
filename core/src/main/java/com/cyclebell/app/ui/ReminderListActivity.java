@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * 提醒管理：独立提醒列表，右上角「新建提醒」进入提醒编辑页。
- * 点击某条提醒 → 进入编辑页；保存/删除时自动同步系统日程与本地闹钟。
+ * 点击某条提醒 → 进入编辑页；保存/删除时自动同步系统日历日程。
  */
 public class ReminderListActivity extends AppCompatActivity {
 
@@ -97,7 +97,7 @@ public class ReminderListActivity extends AppCompatActivity {
                         .setTitle(R.string.confirm_delete_reminder_title)
                         .setMessage(getString(R.string.confirm_delete_reminder_msg))
                         .setPositiveButton(R.string.btn_delete, (d, w) -> {
-                            com.cyclebell.app.scheduler.ReminderScheduler.removeReminder(
+                            com.cyclebell.app.scheduler.CalendarSync.removeReminder(
                                     ReminderListActivity.this, r.id);
                             Toast.makeText(ReminderListActivity.this,
                                     R.string.deleted_success, Toast.LENGTH_SHORT).show();

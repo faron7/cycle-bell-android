@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
         HeaderBar.highlightNav(this, R.id.navToday);
         findViewById(R.id.btnTodayAction).setOnClickListener(v -> showGenerateResetDialog());
 
-        // 通知权限（Android 13+）+ 日历读写权限（同步系统日程）：首次进 App 申请
+        // 日历读写权限（同步系统日程）+ 通知权限（Android 13+ 版本更新通知）：首次进 App 申请
         List<String> perms = new ArrayList<>();
         perms.add(android.Manifest.permission.READ_CALENDAR);
         perms.add(android.Manifest.permission.WRITE_CALENDAR);

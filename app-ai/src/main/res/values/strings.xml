@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="api_lock_title">AI 正在操作清单</string>
-    <string name="api_lock_text">手机端已临时锁定，避免与 AI 同时修改产生冲突\n此期间提醒仍会照常响铃</string>
+    <string name="api_lock_text">手机端已临时锁定，避免与 AI 同时修改产生冲突\n此期间系统日历日程提醒仍会照常触发</string>
     <string name="api_lock_last_action">最近操作</string>
     <string name="api_lock_default_action">AI 正在通过接口操作</string>
     <string name="api_lock_time_suffix"> · 最近一次接口请求</string>
