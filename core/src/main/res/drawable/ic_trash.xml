@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 删除按钮图标 -->
+<!-- 删除按钮图标：扁平化圆形红底 + 白色垃圾桶（Material Symbols delete，Apache 2.0）
+     与右上角「关于」的蓝色圆底 + 白色图形保持同一视觉语言 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- 圆形底 -->
     <path
-        android:fillColor="#D9534F"
-        android:pathData="M9,3v1H4v2h1v13a2,2 0 0,0 2,2h10a2,2 0 0,0 2,-2V6h1V4h-5V3H9zM6,6h12v12H6V6zM10,9h4v5h-4z" />
+        android:fillColor="#EF5350"
+        android:pathData="M1.5,12 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0 Z" />
+    <!-- 白色扁平垃圾桶（缩放到圆内居中） -->
+    <group
+        android:scaleX="0.58"
+        android:scaleY="0.58"
+        android:pivotX="12"
+        android:pivotY="12">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M7,21 q-0.825,0 -1.412,-0.587 T5,19 V6 H4 V4 h5 V3 h6 v1 h5 v2 h-1 v13 q0,0.825 -0.587,1.413 T17,21 z m2,-4 h2 V8 H9 z m4,0 h2 V8 h-2 z" />
+    </group>
 </vector>

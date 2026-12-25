@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 模板编辑页：事项条目（名称 + 删除） -->
+<!-- 模板编辑页：事项条目（拖拽手柄 + 名称 + 删除） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,6 +9,15 @@
     android:paddingEnd="4dp"
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
+
+    <!-- 三条线拖拽手柄：提示长按可拖动排序 -->
+    <ImageView
+        android:id="@+id/ivDragHandle"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginEnd="6dp"
+        android:src="@drawable/ic_drag_handle"
+        android:contentDescription="@string/drag_to_reorder" />
 
     <TextView
         android:id="@+id/tvEditEntry"

@@ -28,6 +28,7 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
         HeaderBar.init(this, null);
+        HeaderBar.initNav(this);
         HeaderBar.highlightNav(this, R.id.navReminders);
 
         ((TextView) findViewById(R.id.tvBuiltinNote)).setText(

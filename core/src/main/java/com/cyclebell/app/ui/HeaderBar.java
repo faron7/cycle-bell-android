@@ -66,6 +66,32 @@ public class HeaderBar {
         }
     }
 
+    /**
+     * 挂底部导航栏三个 tab 的点击跳转（每个画面 include bottom_nav 后都要调用）。
+     * 今日 → MainActivity；模板 → TemplateListActivity；提醒 → ReminderListActivity。
+     * 统一在这里挂监听，避免个别画面漏挂导致按钮点了没反应。
+     */
+    public static void initNav(Activity activity) {
+        View vToday = activity.findViewById(R.id.navToday);
+        if (vToday != null) {
+            vToday.setOnClickListener(v -> activity.startActivity(
+                    new Intent(activity, MainActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        }
+        View vTemplates = activity.findViewById(R.id.navTemplates);
+        if (vTemplates != null) {
+            vTemplates.setOnClickListener(v -> activity.startActivity(
+                    new Intent(activity, TemplateListActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        }
+        View vReminders = activity.findViewById(R.id.navReminders);
+        if (vReminders != null) {
+            vReminders.setOnClickListener(v -> activity.startActivity(
+                    new Intent(activity, ReminderListActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        }
+    }
+
     /** 高亮底部导航栏的当前 tab（activeId 为 R.id.navToday / navTemplates / navReminders） */
     public static void highlightNav(Activity activity, int activeId) {
         int[] ids = {R.id.navToday, R.id.navTemplates, R.id.navReminders};

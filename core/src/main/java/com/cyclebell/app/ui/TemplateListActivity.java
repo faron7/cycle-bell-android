@@ -31,6 +31,7 @@ public class TemplateListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_template_list);
         HeaderBar.init(this, null);
+        HeaderBar.initNav(this);
         HeaderBar.highlightNav(this, R.id.navTemplates);
 
         rv = findViewById(R.id.rvTemplates);

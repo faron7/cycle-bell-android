@@ -33,6 +33,7 @@ public class ReminderListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_reminder_list);
         HeaderBar.init(this, null);
+        HeaderBar.initNav(this);
         HeaderBar.highlightNav(this, R.id.navReminders);
 
         rv = findViewById(R.id.rvReminders);

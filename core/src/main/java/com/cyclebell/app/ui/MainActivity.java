@@ -66,10 +66,8 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnAbout).setOnClickListener(v -> showAbout());
         findViewById(R.id.btnTodayAction).setOnClickListener(v -> showGenerateResetDialog());
-        findViewById(R.id.navTemplates).setOnClickListener(v ->
-                startActivity(new Intent(this, TemplateListActivity.class)));
-        findViewById(R.id.navReminders).setOnClickListener(v ->
-                startActivity(new Intent(this, ReminderListActivity.class)));
+        // 底部导航：三个 tab 跳转统一挂在 HeaderBar.initNav
+        HeaderBar.initNav(this);
         // 高亮当前 tab
         HeaderBar.highlightNav(this, R.id.navToday);
 

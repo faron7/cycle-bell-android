@@ -30,10 +30,12 @@ import java.util.Map;
  * 现代卡片式设计：头部图标+标题+未完成计数徽章，底部分页栏（‹ 上一页 15/35 下一页 ›）。
  *
  * v0.28: 重新设计组件外观，每页 15 条，底部分页栏含上/下页 + 页码。
+ * v0.34: 改为 4×3 组件，每页 14 条；翻页循环（首页点上一页跳尾页，尾页点下一页跳首页）；
+ *        修复内容行数少时文字垂直居中导致下移的问题。
  */
 public class ChecklistWidget extends AppWidgetProvider {
 
-    private static final int ITEMS_PER_PAGE = 15;
+    private static final int ITEMS_PER_PAGE = 14;
     private static final String PREFS_NAME = "widget_page_prefs";
     private static final String KEY_PREFIX = "page_";
     private static final String ACTION_PREV = "com.cyclebell.app.widget.PREV_PAGE";
@@ -162,9 +164,11 @@ public class ChecklistWidget extends AppWidgetProvider {
             int totalPages = Math.max(1, (lines.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
             int newPage;
             if (ACTION_PREV.equals(action)) {
-                newPage = Math.max(0, curPage - 1);
+                // 循环翻页：第一页点上一页 → 跳到尾页
+                newPage = (curPage == 0) ? totalPages - 1 : curPage - 1;
             } else {
-                newPage = Math.min(totalPages - 1, curPage + 1);
+                // 循环翻页：尾页点下一页 → 跳到第一页
+                newPage = (curPage == totalPages - 1) ? 0 : curPage + 1;
             }
             sp.edit().putInt(KEY_PREFIX + widgetId, newPage).apply();
             AppWidgetManager m = AppWidgetManager.getInstance(c);

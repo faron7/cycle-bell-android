@@ -171,4 +171,5 @@
     <string name="update_channel_name">版本更新通知</string>
     <string name="check_update_title">检查更新</string>
     <string name="version_unknown">未知</string>
+    <string name="drag_to_reorder">拖动排序</string>
 </resources>

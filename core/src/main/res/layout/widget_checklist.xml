@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 今日待办清单桌面组件（4×5）：现代卡片式设计
+<!-- 今日待办清单桌面组件（4×3）：现代卡片式设计
      注意：RemoteViews 仅支持白名单控件（TextView/Button/ImageView/LinearLayout 等） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -48,12 +48,13 @@
         android:layout_marginBottom="6dp"
         android:background="#E8EAF0" />
 
-    <!-- ===== 事项列表 ===== -->
+    <!-- ===== 事项列表（gravity=top 保证各页内容从顶部对齐，行数少不居中下移） ===== -->
     <TextView
         android:id="@+id/tv_widget_items"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:gravity="top|start"
         android:lineSpacingExtra="4dp"
         android:textColor="#37474F"
         android:textSize="14sp" />
