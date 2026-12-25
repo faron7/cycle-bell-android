@@ -9,30 +9,32 @@
     <!-- 全局头部栏 -->
     <include layout="@layout/header_bar" />
 
+    <!-- 已完成 X/X + 重置按钮（同一行） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:paddingStart="20dp"
         android:paddingEnd="16dp"
-        android:paddingTop="0dp"
+        android:paddingTop="4dp"
         android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/tvProgress"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:textColor="@color/primary"
             android:textSize="22sp"
-            android:textStyle="bold"
-            android:layout_marginTop="4dp" />
+            android:textStyle="bold" />
 
-        <!-- 生成 / 重置今日待办清单：今日无清单显示「生成」，有清单显示「重置」 -->
+        <!-- 生成 / 重置今日待办清单 -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTodayAction"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+            android:layout_marginStart="12dp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

@@ -14,28 +14,21 @@ import com.cyclebell.app.data.ChecklistStore;
 import com.cyclebell.app.data.TemplateStore;
 import com.cyclebell.app.ui.MainActivity;
 
-import android.graphics.Typeface;
-import android.text.SpannableStringBuilder;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.StyleSpan;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 今日待办清单桌面组件。
- * 内容 = 今日清单里未完成的事项，按所属模板分组显示。
- * 现代卡片式设计：头部图标+标题+未完成计数徽章，底部分页栏（‹ 上一页 15/35 下一页 ›）。
+ * 今日待办清单桌面组件（4×3）。
+ * 按模板分组分页：每页属于一个模板，标题显示该模板名称，徽章显示该模板未完成数。
+ * 翻页时自动切换模板，首页点上一页跳尾页，尾页点下一页跳首页（循环）。
  *
- * v0.28: 重新设计组件外观，每页 15 条，底部分页栏含上/下页 + 页码。
- * v0.34: 改为 4×3 组件，每页 14 条；翻页循环（首页点上一页跳尾页，尾页点下一页跳首页）；
- *        修复内容行数少时文字垂直居中导致下移的问题。
+ * v0.36: 每页 10 条，按模板分组分页，标题/徽章随模板切换。
  */
 public class ChecklistWidget extends AppWidgetProvider {
 
-    private static final int ITEMS_PER_PAGE = 8;
+    private static final int ITEMS_PER_PAGE = 10;
     private static final String PREFS_NAME = "widget_page_prefs";
     private static final String KEY_PREFIX = "page_";
     private static final String ACTION_PREV = "com.cyclebell.app.widget.PREV_PAGE";
@@ -69,58 +62,61 @@ public class ChecklistWidget extends AppWidgetProvider {
                         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
 
         // 按模板分组汇总今日清单的未完成事项
-        Map<Long, Section> sections = new LinkedHashMap<>();
-        int total = 0, done = 0, undoneCount = 0;
-        for (ChecklistStore.Checklist cl : ChecklistStore.today(c)) {
-            total += cl.total();
-            done += cl.doneCount();
-            TemplateStore.Template t = TemplateStore.get(c, cl.templateId);
-            String title = (t != null && !t.name.trim().isEmpty())
-                    ? t.name : c.getString(R.string.deleted_template);
-            Section s = sections.get(cl.templateId);
-            if (s == null) {
-                s = new Section(title);
-                sections.put(cl.templateId, s);
-            }
-            if (cl.items != null) {
-                for (ChecklistStore.CheckItem it : cl.items) {
-                    if (!it.done) {
-                        s.items.add(it.name == null ? "" : it.name);
-                        undoneCount++;
-                    }
-                }
-            }
-        }
+        List<Section> sections = buildSections(c);
+        int totalUndone = 0;
+        for (Section s : sections) totalUndone += s.items.size();
 
-        boolean empty = undoneCount == 0;
+        boolean empty = totalUndone == 0;
         v.setViewVisibility(R.id.tv_widget_empty, empty ? android.view.View.VISIBLE : android.view.View.GONE);
         v.setViewVisibility(R.id.tv_widget_items, empty ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.widget_pager, empty ? android.view.View.GONE : android.view.View.VISIBLE);
 
-        // 右上角徽章：未完成事项 XX 条
-        v.setTextViewText(R.id.tv_widget_count,
-                undoneCount > 0 ? c.getString(R.string.widget_undone_count, undoneCount) : "");
-
         if (!empty) {
-            List<CharSequence> lines = buildLines(c);
-            int totalLines = lines.size();
-            int totalPages = Math.max(1, (totalLines + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
+            // 计算总页数：每个模板的未完成事项按 ITEMS_PER_PAGE 切分
+            int totalPages = 0;
+            for (Section s : sections) {
+                totalPages += (s.items.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE;
+            }
+
             int curPage = getCurrentPage(c, appWidgetId);
             if (curPage >= totalPages) curPage = totalPages - 1;
             saveCurrentPage(c, appWidgetId, curPage);
 
-            int from = curPage * ITEMS_PER_PAGE;
-            int to = Math.min(from + ITEMS_PER_PAGE, totalLines);
-            int shownItems = to - from;
-            SpannableStringBuilder sb = new SpannableStringBuilder();
-            for (int k = from; k < to; k++) {
-                if (k > from) sb.append('\n');
-                sb.append(lines.get(k));
+            // 找到当前页对应的模板和偏移量
+            Section curSection = null;
+            int offsetInSection = 0;
+            int page = 0;
+            for (Section s : sections) {
+                int pagesForSection = (s.items.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE;
+                if (page + pagesForSection > curPage) {
+                    curSection = s;
+                    offsetInSection = curPage - page;
+                    break;
+                }
+                page += pagesForSection;
             }
-            v.setTextViewText(R.id.tv_widget_items, sb);
 
-            // 页码：当页条数/总条数
-            v.setTextViewText(R.id.tv_widget_page, shownItems + "/" + totalLines);
+            if (curSection != null) {
+                // 标题 = 当前模板名称
+                v.setTextViewText(R.id.tv_widget_title, curSection.title);
+
+                // 徽章 = 当前模板未完成数
+                v.setTextViewText(R.id.tv_widget_count,
+                        c.getString(R.string.widget_undone_count, curSection.items.size()));
+
+                // 内容 = 该模板当前页的事项
+                int from = offsetInSection * ITEMS_PER_PAGE;
+                int to = Math.min(from + ITEMS_PER_PAGE, curSection.items.size());
+                StringBuilder sb = new StringBuilder();
+                for (int k = from; k < to; k++) {
+                    if (k > from) sb.append('\n');
+                    sb.append("• ").append(curSection.items.get(k));
+                }
+                v.setTextViewText(R.id.tv_widget_items, sb);
+
+                // 页码：当页条数/总条数
+                v.setTextViewText(R.id.tv_widget_page, (to - from) + "/" + totalUndone);
+            }
 
             // 上一页按钮
             Intent prevIntent = new Intent(c, ChecklistWidget.class);
@@ -141,6 +137,29 @@ public class ChecklistWidget extends AppWidgetProvider {
         m.updateAppWidget(appWidgetId, v);
     }
 
+    /** 按模板分组构建未完成事项列表 */
+    private static List<Section> buildSections(Context c) {
+        Map<Long, Section> map = new LinkedHashMap<>();
+        for (ChecklistStore.Checklist cl : ChecklistStore.today(c)) {
+            TemplateStore.Template t = TemplateStore.get(c, cl.templateId);
+            String title = (t != null && !t.name.trim().isEmpty())
+                    ? t.name : c.getString(R.string.deleted_template);
+            Section s = map.get(cl.templateId);
+            if (s == null) {
+                s = new Section(title);
+                map.put(cl.templateId, s);
+            }
+            if (cl.items != null) {
+                for (ChecklistStore.CheckItem it : cl.items) {
+                    if (!it.done) {
+                        s.items.add(it.name == null ? "" : it.name);
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(map.values());
+    }
+
     private static int getCurrentPage(Context c, int widgetId) {
         SharedPreferences sp = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         return sp.getInt(KEY_PREFIX + widgetId, 0);
@@ -158,10 +177,13 @@ public class ChecklistWidget extends AppWidgetProvider {
         if (ACTION_PREV.equals(action) || ACTION_NEXT.equals(action)) {
             int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
             if (widgetId < 0) return;
+            List<Section> sections = buildSections(c);
+            int totalPages = 0;
+            for (Section s : sections) {
+                totalPages += (s.items.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE;
+            }
             SharedPreferences sp = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             int curPage = sp.getInt(KEY_PREFIX + widgetId, 0);
-            List<CharSequence> lines = buildLines(c);
-            int totalPages = Math.max(1, (lines.size() + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE);
             int newPage;
             if (ACTION_PREV.equals(action)) {
                 // 循环翻页：第一页点上一页 → 跳到尾页
@@ -174,38 +196,6 @@ public class ChecklistWidget extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             updateView(c, m, widgetId);
         }
-    }
-
-    /** 构建所有行（标题 + 事项），供翻页计算总页数 */
-    private static List<CharSequence> buildLines(Context c) {
-        List<CharSequence> lines = new ArrayList<>();
-        Map<Long, Section> sections = new LinkedHashMap<>();
-        for (ChecklistStore.Checklist cl : ChecklistStore.today(c)) {
-            TemplateStore.Template t = TemplateStore.get(c, cl.templateId);
-            String title = (t != null && !t.name.trim().isEmpty())
-                    ? t.name : c.getString(R.string.deleted_template);
-            Section s = sections.get(cl.templateId);
-            if (s == null) { s = new Section(title); sections.put(cl.templateId, s); }
-            if (cl.items != null) {
-                for (ChecklistStore.CheckItem it : cl.items) {
-                    if (!it.done) s.items.add(it.name == null ? "" : it.name);
-                }
-            }
-        }
-        int group = 0;
-        for (Section s : sections.values()) {
-            if (s.items.isEmpty()) continue;
-            if (group > 0) { lines.add(""); }
-            SpannableStringBuilder header = new SpannableStringBuilder("【" + s.title + "】");
-            header.setSpan(new StyleSpan(Typeface.BOLD), 0, header.length(),
-                    SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-            header.setSpan(new ForegroundColorSpan(0xFF1565C0), 0, header.length(),
-                    SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-            lines.add(header);
-            for (String nm : s.items) lines.add("• " + nm);
-            group++;
-        }
-        return lines;
     }
 
     @Override

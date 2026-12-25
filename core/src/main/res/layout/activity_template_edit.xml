@@ -9,13 +9,13 @@
     <!-- 全局头部栏（冻结） -->
     <include layout="@layout/header_bar" />
 
-    <!-- 页面标题（冻结，与列表页同款 22sp 粗体） -->
+    <!-- 页面标题（冻结，与管理页同款：primary 色 22sp 粗体） -->
     <TextView
         android:id="@+id/tvPageTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/template_new_title"
-        android:textColor="@color/text_main"
+        android:textColor="@color/primary"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -94,9 +94,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 底部操作栏（冻结）：保存 / 返回 / 重置·删除 -->
+    <!-- 底部操作栏（冻结）：返回 / 保存 / 重置·删除 -->
     <include layout="@layout/bottom_action_bar" />
-
-    <!-- 底部导航栏 -->
-    <include layout="@layout/bottom_nav" />
 </LinearLayout>
