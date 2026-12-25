@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider：用于转发备份的 .txt 文件 -->
+<paths>
+    <external-path
+        name="public_docs"
+        path="Documents/" />
+    <external-files-path
+        name="backup_docs"
+        path="Documents/" />
+    <files-path
+        name="internal_backup"
+        path="." />
+</paths>

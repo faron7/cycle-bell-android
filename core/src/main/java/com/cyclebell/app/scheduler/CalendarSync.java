@@ -24,16 +24,16 @@ import java.util.List;
  */
 public class CalendarSync {
 
-    /** 生成某条提醒的日程描述：模板对应日期清单中的「未完成事项」 */
+    /** 生成某条提醒的日程描述：事项清单对应日期清单中的「未完成事项」 */
     public static String buildPendingDesc(Context c, ReminderStore.Reminder r, String dateKey) {
         ChecklistStore.Checklist cl = findChecklist(c, r.templateId, dateKey);
         TemplateStore.Template t = TemplateStore.get(c, r.templateId);
-        String name = t == null ? "（模板已删除）" : t.name;
+        String name = t == null ? "（事项清单已删除）" : t.name;
         StringBuilder sb = new StringBuilder();
-        sb.append("「事不忘」· 模板：").append(name).append("\n");
+        sb.append("「事不忘」· 事项清单：").append(name).append("\n");
         sb.append(HolidayUtil.friendlyLabel(dateKey)).append(" 未完成事项：\n");
         if (cl == null) {
-            // 该日清单还没生成：按模板事项预览（实际到点时清单已生成，会由勾选同步改写）
+            // 该日清单还没生成：按事项清单事项预览（实际到点时清单已生成，会由勾选同步改写）
             if (t != null && t.items != null && !t.items.isEmpty()) {
                 for (String s : t.items) sb.append("· ").append(s).append("\n");
             } else {
@@ -66,7 +66,7 @@ public class CalendarSync {
         List<Long> ids = ReminderStore.allEventIds(r);
         CalendarBridge.deleteEventsByIds(c, ids);
         ReminderStore.clearEventMap(c, r.id);
-        // 仅当映射为空（老数据丢失 ID）时按标题兜底，避免误删同模板其它提醒
+        // 仅当映射为空（老数据丢失 ID）时按标题兜底，避免误删同事项清单其它提醒
         if (ids.isEmpty()) {
             TemplateStore.Template t = TemplateStore.get(c, r.templateId);
             if (t != null && !t.name.isEmpty()) CalendarBridge.deleteByTitle(c, t.name + " ");

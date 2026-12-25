@@ -24,11 +24,11 @@ import java.util.Map;
  * 按模板分组分页：每页属于一个模板，标题显示该模板名称，徽章显示该模板未完成数。
  * 翻页时自动切换模板，首页点上一页跳尾页，尾页点下一页跳首页（循环）。
  *
- * v0.36: 每页 10 条，按模板分组分页，标题/徽章随模板切换。
+ * 每页 9 条，页码显示「起始–结束 / 共 N 条」（按当前模板计数）。
  */
 public class ChecklistWidget extends AppWidgetProvider {
 
-    private static final int ITEMS_PER_PAGE = 10;
+    private static final int ITEMS_PER_PAGE = 9;
     private static final String PREFS_NAME = "widget_page_prefs";
     private static final String KEY_PREFIX = "page_";
     private static final String ACTION_PREV = "com.cyclebell.app.widget.PREV_PAGE";
@@ -114,8 +114,9 @@ public class ChecklistWidget extends AppWidgetProvider {
                 }
                 v.setTextViewText(R.id.tv_widget_items, sb);
 
-                // 页码：当页条数/总条数
-                v.setTextViewText(R.id.tv_widget_page, (to - from) + "/" + totalUndone);
+                // 页码：起始–结束 / 共 N 条（按当前模板的未完成数计数）
+                v.setTextViewText(R.id.tv_widget_page,
+                        (from + 1) + "–" + to + " / 共 " + curSection.items.size() + " 条");
             }
 
             // 上一页按钮

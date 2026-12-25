@@ -121,6 +121,12 @@ public class TemplateEditActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.err_template_name_empty, Toast.LENGTH_SHORT).show();
             return;
         }
+        // 模板名称唯一：同名的其他模板不允许保存（恢复按名称覆盖依赖此约束）
+        if (TemplateStore.findByName(this, name, editingId) != null) {
+            Toast.makeText(this, getString(R.string.err_template_name_duplicate, name),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         TemplateStore.Template t = new TemplateStore.Template();
         t.id = editingId;
         t.name = name;

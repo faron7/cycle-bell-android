@@ -117,6 +117,23 @@
                 android:value="alarm" />
         </service>
 
+        <!-- 备份恢复：透明代理页，负责选择 .txt 备份文件 -->
+        <activity
+            android:name=".ui.BackupRestoreActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- 备份文件转发 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- 今日待办清单桌面组件（4×5） -->
         <receiver
             android:name=".widget.ChecklistWidget"

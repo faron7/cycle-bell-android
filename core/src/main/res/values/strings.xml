@@ -4,26 +4,26 @@
 
     <!-- 主界面 -->
     <string name="date_pattern">yyyy年M月d日 EEEE</string>
-    <string name="progress_empty">今日暂无待办事项</string>
+    <string name="progress_empty">暂无待办事项</string>
     <string name="progress_format">已完成 %1$d / %2$d</string>
     <string name="checklist_count_format">%1$d / %2$d 已完成</string>
-    <string name="deleted_template">已删除模板</string>
-    <string name="empty_title">今日暂无待办清单</string>
-    <string name="empty_hint">创建模板后，在提醒管理中添加提醒并选择该模板，系统将按提醒设置的日期与时间自动生成清单</string>
+    <string name="deleted_template">已删除的事项清单</string>
+    <string name="empty_title">今日暂无事项清单</string>
+    <string name="empty_hint">创建事项清单后，在提醒管理中添加提醒并选择该事项清单，系统将按提醒设置的日期与时间自动生成清单</string>
     <string name="tab_today">今日</string>
     <string name="widget_title">今日待办事项</string>
     <string name="widget_empty">今日无待办事项或已全部完成</string>
     <string name="widget_undone_count">未完成 %1$d 条</string>
-    <string name="tab_templates">模板</string>
-    <string name="btn_gen_today">生成今日待办清单</string>
-    <string name="btn_reset_today">重置今日待办清单</string>
-    <string name="confirm_gen_today">将生成今日待办清单，确定吗？</string>
+    <string name="tab_templates">事项清单</string>
+    <string name="btn_gen_today">生成今日事项清单</string>
+    <string name="btn_reset_today">重置今日事项清单</string>
+    <string name="confirm_gen_today">将生成今日事项清单，确定吗？</string>
     <string name="confirm_reset_today">今日待办事项将全部清除并重新生成，确定吗？</string>
-    <string name="toast_generated">已生成今日待办清单</string>
-    <string name="toast_reset">已重置今日待办清单</string>
-    <string name="title_gen_failed">未生成今日待办清单</string>
-    <string name="msg_no_reminder">暂无已启用的提醒，请先在提醒管理中添加提醒并选择模板</string>
-    <string name="msg_date_not_match">今日不符合提醒中设置的重复日期（%1$s），因此未生成今日待办清单；可在提醒管理中修改重复日期，或等待下一个符合条件的日期</string>
+    <string name="toast_generated">已生成今日事项清单</string>
+    <string name="toast_reset">已重置今日事项清单</string>
+    <string name="title_gen_failed">未生成今日事项清单</string>
+    <string name="msg_no_reminder">暂无已启用的提醒，请先在提醒管理中添加提醒并选择事项清单</string>
+    <string name="msg_date_not_match">今日不符合提醒中设置的重复日期（%1$s），因此未生成今日事项清单；可在提醒管理中修改重复日期，或等待下一个符合条件的日期</string>
     <string name="toast_calendar_perm">未授予日历权限，系统日程未同步</string>
     <string name="tab_reminders">提醒</string>
     <string name="btn_api_service">接口服务</string>
@@ -36,34 +36,34 @@
     <string name="btn_delete">删除</string>
     <string name="btn_cancel">取消</string>
     <string name="btn_confirm">确定</string>
-    <string name="unnamed_template">未命名模板</string>
+    <string name="unnamed_template">未命名事项清单</string>
     <string name="saved_success">已保存</string>
     <string name="deleted_success">已删除</string>
     <string name="reset_success">已重置</string>
     <string name="confirm_reset_title">确认重置？</string>
 
-    <!-- 模板管理 -->
-    <string name="template_list_title">模板管理</string>
-    <string name="btn_new_template">新建模板</string>
+    <!-- 事项清单管理 -->
+    <string name="template_list_title">事项清单管理</string>
+    <string name="btn_new_template">新建事项清单</string>
     <string name="template_items">事项 %1$d 项</string>
     <string name="template_no_reminder">无提醒（在提醒管理中添加）</string>
-    <string name="empty_templates">暂无模板，点击右上角「新建模板」添加</string>
-    <string name="confirm_delete_template_title">删除模板</string>
-    <string name="confirm_delete_template_msg">确认删除模板「%1$s」？已生成的清单与系统日历日程将保留，此操作不可撤销。</string>
-    <string name="confirm_delete_template_in_use_title">模板正在使用中</string>
-    <string name="confirm_delete_template_in_use_msg">模板「%1$s」已关联提醒（%2$s），不可删除。请先在「提醒管理」中修改或删除相关提醒后再试。</string>
+    <string name="empty_templates">暂无事项清单，点击右上角「新建事项清单」添加</string>
+    <string name="confirm_delete_template_title">删除事项清单</string>
+    <string name="confirm_delete_template_msg">确认删除事项清单「%1$s」？已生成的清单与系统日历日程将保留，此操作不可撤销。</string>
+    <string name="confirm_delete_template_in_use_title">事项清单正在使用中</string>
+    <string name="confirm_delete_template_in_use_msg">事项清单「%1$s」已关联提醒（%2$s），不可删除。请先在「提醒管理」中修改或删除相关提醒后再试。</string>
 
-    <!-- 模板编辑 -->
-    <string name="template_edit_title">编辑模板</string>
-    <string name="template_new_title">新建模板</string>
-    <string name="hint_template_name">模板名称（如：每日健康、每周复盘）</string>
+    <!-- 事项清单编辑 -->
+    <string name="template_edit_title">编辑事项清单</string>
+    <string name="template_new_title">新建事项清单</string>
+    <string name="hint_template_name">事项清单名称（如：每日健康、每周复盘）</string>
     <string name="section_items">事项清单（可不限数量添加）</string>
     <string name="hint_item">事项名称（如：服药、跑步、阅读 20 页）</string>
     <string name="btn_add_item">添加事项</string>
     <string name="err_item_empty">事项名称不能为空</string>
-    <string name="err_template_name_empty">请输入模板名称</string>
-    <string name="confirm_reset_template_msg">模板名称与事项清单将被清空。</string>
-    <string name="confirm_delete_template_short">确认删除模板？已生成的清单与系统日历日程将保留，此操作不可撤销。</string>
+    <string name="err_template_name_empty">请输入事项清单名称</string>
+    <string name="confirm_reset_template_msg">事项清单名称与事项将被清空。</string>
+    <string name="confirm_delete_template_short">确认删除事项清单？已生成的清单与系统日历日程将保留，此操作不可撤销。</string>
 
     <!-- 提醒管理 -->
     <string name="reminder_list_title">提醒管理</string>
@@ -112,18 +112,18 @@
     <string name="month_exclude_completed">已完成事项本月不再提醒</string>
     <string name="section_reminder_time">提醒时间（24 小时制，最多 5 个，不可重复）</string>
     <string name="btn_add_time">添加时间点</string>
-    <string name="section_select_template">选择模板</string>
+    <string name="section_select_template">选择事项清单</string>
     <string name="spinner_please_select">-请选择-</string>
     <string name="switch_important">重要提醒（静音或免打扰模式下仍响铃）</string>
     <string name="switch_enabled">启用提醒</string>
     <string name="btn_save_reminder">保存提醒</string>
-    <string name="err_no_template">请先在「模板管理」中新建模板</string>
+    <string name="err_no_template">请先在「事项清单管理」中新建事项清单</string>
     <string name="err_no_time">请至少添加一个提醒时间点</string>
     <string name="err_too_many_times">最多支持 5 个提醒时间点</string>
     <string name="err_dup_time">时间点 %1$s 已存在，请勿重复添加</string>
     <string name="err_dup_time_pick">该时间点已存在，请选择其他时间</string>
     <string name="err_weekdays_empty">周循环请至少选择一个星期（可点「全选」）</string>
-    <string name="err_select_template">请选择模板</string>
+    <string name="err_select_template">请选择事项清单</string>
     <string name="saved_and_synced">已保存并同步日历日程</string>
     <string name="confirm_reset_reminder_msg">所有选项将恢复为默认值。</string>
     <string name="confirm_delete_reminder_title">确认删除提醒？</string>
@@ -176,4 +176,29 @@
     <string name="edit_item">编辑事项名称</string>
     <string name="confirm_delete_item_title">删除事项</string>
     <string name="confirm_delete_item_msg">确定删除「%1$s」吗？</string>
+    <!-- 备份 / 恢复 -->
+    <string name="btn_backup">备份/恢复</string>
+    <string name="backup_dialog_title">备份 / 恢复数据</string>
+    <string name="backup_dialog_desc">将所有事项清单与提醒导出为 .txt 文本；恢复时以覆盖方式导入，覆盖前会列出受影响内容。</string>
+    <string name="backup_do">备份数据</string>
+    <string name="restore_do">恢复数据</string>
+    <string name="backup_success_title">备份成功</string>
+    <string name="backup_path_hint">备份文件路径：</string>
+    <string name="backup_copy_path">复制路径</string>
+    <string name="backup_share">转发</string>
+    <string name="backup_copied">路径已复制</string>
+    <string name="backup_no_app">未找到可转发的应用</string>
+    <string name="backup_write_fail">备份写入失败：%1$s</string>
+    <string name="backup_read_fail">读取备份文件失败：%1$s</string>
+    <string name="backup_parse_fail">备份文件格式不正确，未找到有效数据</string>
+    <string name="backup_empty">没有可备份的数据</string>
+    <string name="restore_pick_title">选择备份文本文件</string>
+    <string name="restore_confirm_title">恢复确认（覆盖式）</string>
+    <string name="restore_confirm_intro">以下数据将被覆盖，其余将新建：</string>
+    <string name="restore_template_overwrite">覆盖事项清单：%1$s</string>
+    <string name="restore_template_new">新建事项清单：%1$s</string>
+    <string name="restore_reminder_overwrite">覆盖提醒：%1$s</string>
+    <string name="restore_reminder_new">新建提醒：%1$s</string>
+    <string name="restore_done">恢复完成：覆盖事项清单 %1$d 个、新建事项清单 %2$d 个、覆盖提醒 %3$d 条、新建提醒 %4$d 条</string>
+    <string name="err_template_name_duplicate">事项清单名称「%1$s」已存在，请换一个名称</string>
 </resources>

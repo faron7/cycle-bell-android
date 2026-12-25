@@ -45,6 +45,12 @@ public class HeaderBar {
             ApiBridges.get().bindEntry(activity, btnApi, onApiAction != null ? onApiAction : () -> { });
         }
 
+        // 备份 / 恢复按钮
+        View btnBackup = activity.findViewById(R.id.btnBackup);
+        if (btnBackup != null) {
+            btnBackup.setOnClickListener(v -> BackupManager.showEntry(activity));
+        }
+
         // 关于按钮
         View btnAbout = activity.findViewById(R.id.btnAbout);
         if (btnAbout != null) {

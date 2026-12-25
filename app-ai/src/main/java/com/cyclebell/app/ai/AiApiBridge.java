@@ -24,7 +24,7 @@ import com.cyclebell.app.spi.ApiLock;
  *
  * <p>照 calendar-alarm 口径：**服务生命周期与弹窗/前台彻底解耦**。
  * 点「接口服务」开启会话后，服务持续运行（APP 退到后台、弹窗收起都不停服），
- * 只有用户点「关闭并停止服务」或在遮罩上点「结束 AI 会话」才停服；
+ * 只有用户点「停止接口」或在遮罩上点「结束 AI 会话」才停服；
  * AI 请求进来时自动收起凭证弹窗并盖全屏遮罩，手机端不可操作，
  * 停止请求 60 秒后自动解锁。</p>
  *
@@ -32,6 +32,8 @@ import com.cyclebell.app.spi.ApiLock;
  * 绝不在 Dialog 里 inflate 含 MaterialButton 的 XML（EMUI/HarmonyOS 真机必崩）。</p>
  */
 public class AiApiBridge implements ApiBridge {
+
+    private static final int DIALOG_HEIGHT_DP = 400;
 
     private final Context app;
     private final ApiServer server;
@@ -195,23 +197,18 @@ public class AiApiBridge implements ApiBridge {
 
         FrameLayout box = new FrameLayout(host);
         box.addView(sc, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, dp(host, 260)));
+                FrameLayout.LayoutParams.MATCH_PARENT, dp(host, DIALOG_HEIGHT_DP)));
 
         dialog = new AlertDialog.Builder(host)
                 .setTitle(R.string.api_dialog_title)
                 .setView(box)
                 .setPositiveButton(R.string.api_copy_all, (d, w) -> copyText(tv.getText().toString()))
-                .setNeutralButton(R.string.api_regenerate_key, (d, w) -> {
-                    creds.generateKey();
-                    tv.setText(buildCredentialsText());
-                    copyText(tv.getText().toString());
-                    Toast.makeText(host, R.string.api_key_regenerated, Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(R.string.api_close_stop, (d, w) -> stopSession())
+                .setNeutralButton(R.string.api_stop_session, (d, w) -> stopSession())
+                .setNegativeButton(R.string.api_close, null)
                 .create();
         dialog.setOnDismissListener(d -> {
             dialog = null;
-            // ★ 只收起弹窗：服务继续运行、密钥继续有效，直到用户主动停止
+            // ★ 只收起弹窗：服务继续运行、密钥继续有效，直到用户主动点「停止接口」
         });
         dialog.show();
     }
@@ -227,8 +224,8 @@ public class AiApiBridge implements ApiBridge {
     private void copyText(String text) {
         ClipboardManager cm = (ClipboardManager) host.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("cyclebell-api", text));
-            Toast.makeText(host, R.string.api_copied, Toast.LENGTH_SHORT).show();
+            cm.setPrimaryClip(ClipData.newPlainText("事不忘接口凭证", text));
+            Toast.makeText(host, R.string.api_copied_hint, Toast.LENGTH_LONG).show();
         }
     }
 

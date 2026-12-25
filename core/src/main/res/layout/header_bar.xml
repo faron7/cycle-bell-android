@@ -28,6 +28,15 @@
         android:src="@drawable/ic_api"
         android:visibility="gone" />
 
+    <!-- 备份 / 恢复 -->
+    <ImageButton
+        android:id="@+id/btnBackup"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/btn_backup"
+        android:src="@drawable/ic_backup" />
+
     <!-- 关于 -->
     <ImageButton
         android:id="@+id/btnAbout"

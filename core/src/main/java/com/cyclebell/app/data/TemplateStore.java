@@ -159,6 +159,8 @@ public class TemplateStore {
     }
 
     public static long save(Context c, Template t) {
+        // 名称唯一兜底：同名不同 id 的模板拒绝写入（恢复按名称覆盖依赖此约束）
+        if (findByName(c, t == null ? "" : t.name, t == null ? 0 : t.id) != null) return -1;
         List<Template> list = load(c);
         if (t.id <= 0) {
             long maxId = 0;
@@ -176,6 +178,16 @@ public class TemplateStore {
 
     public static Template get(Context c, long id) {
         for (Template t : load(c)) if (t.id == id) return t;
+        return null;
+    }
+
+    /** 按名称查模板（excludeId > 0 时排除自身，用于编辑页同名校验） */
+    public static Template findByName(Context c, String name, long excludeId) {
+        if (name == null) return null;
+        String key = name.trim();
+        for (Template t : load(c)) {
+            if (t.id != excludeId && key.equals(t.name == null ? "" : t.name.trim())) return t;
+        }
         return null;
     }
 

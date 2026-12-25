@@ -298,7 +298,7 @@ public class ApiServer {
                 long id = Long.parseLong(path.substring(path.lastIndexOf('/') + 1));
                 if (TemplateStore.get(app, id) == null) {
                     code = 404;
-                    resp = errJson("模板不存在：" + id);
+                    resp = errJson("事项清单不存在：" + id);
                 } else {
                     int linked = 0;
                     for (ReminderStore.Reminder r : ReminderStore.load(app)) {
@@ -306,11 +306,11 @@ public class ApiServer {
                     }
                     if (linked > 0) {
                         code = 409;
-                        resp = errJson("该模板正被 " + linked + " 条提醒关联，无法删除；请先删除或修改关联提醒");
+                        resp = errJson("该事项清单正被 " + linked + " 条提醒关联，无法删除；请先删除或修改关联提醒");
                     } else {
                         ReminderScheduler.removeTemplate(app, id);
                         TemplateStore.delete(app, id);
-                        resp = okJson("模板已删除");
+                        resp = okJson("事项清单已删除");
                     }
                 }
             } else if ("GET".equals(method) && path.equals("/api/reminders")) {
@@ -376,7 +376,7 @@ public class ApiServer {
         boolean hasId = seg.length >= 4 && !seg[3].isEmpty();
         String name;
         switch (res) {
-            case "templates": name = "模板"; break;
+            case "templates": name = "事项清单"; break;
             case "reminders": name = "提醒"; break;
             case "checklists": name = "清单"; break;
             case "state": return "AI 正在读取今日概览";
@@ -445,10 +445,10 @@ public class ApiServer {
             JSONArray arr = new JSONArray();
             arr.put("GET /api/ping —— 连通性自检");
             arr.put("GET /api/doc —— 本说明");
-            arr.put("GET /api/templates —— 全部模板（名称/事项/自动生成）");
-            arr.put("POST /api/templates —— 新建模板（JSON：name、items[](事项名称)；待办清单由提醒驱动生成，请在提醒中关联该模板）");
-            arr.put("PUT /api/templates/{id} —— 更新模板（{id} 必须已存在；新建请用 POST）");
-            arr.put("DELETE /api/templates/{id} —— 删除模板（仅无提醒关联时可删；已生成的清单与日历日程保留）");
+            arr.put("GET /api/templates —— 全部事项清单（名称/事项/自动生成）");
+            arr.put("POST /api/templates —— 新建事项清单（JSON：name、items[](事项名称)；待办清单由提醒驱动生成，请在提醒中关联该事项清单）");
+            arr.put("PUT /api/templates/{id} —— 更新事项清单（{id} 必须已存在；新建请用 POST）");
+            arr.put("DELETE /api/templates/{id} —— 删除事项清单（仅无提醒关联时可删；已生成的清单与日历日程保留）");
             arr.put("GET|POST /api/reminders —— 全部/新建提醒");
             arr.put("PUT|DELETE /api/reminders/{id} —— 更新/删除提醒（PUT 的 {id} 必须已存在；新建请用 POST）");
             arr.put("GET /api/checklists?date=yyyyMMdd —— 某日清单（缺省=今天）");
@@ -486,7 +486,7 @@ public class ApiServer {
         }});
     }
 
-    /** 新建 / 更新模板；保存后重注册提醒（时间/周几/频率变了要重排） */
+    /** 新建 / 更新事项清单；保存后重注册提醒（时间/周几/频率变了要重排） */
     private String saveTemplate(byte[] body, boolean create) {
         return saveTemplate(body, create, 0);
     }
@@ -496,22 +496,22 @@ public class ApiServer {
             JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
             TemplateStore.Template t = new TemplateStore.Template();
             if (!create) {
-                if (TemplateStore.get(app, id) == null) return errJson("模板不存在：" + id);
+                if (TemplateStore.get(app, id) == null) return errJson("事项清单不存在：" + id);
                 t.id = id;
             }
             t.name = o.optString("name", "").trim();
-            if (t.name.isEmpty()) return errJson("模板名称不能为空");
+            if (t.name.isEmpty()) return errJson("事项清单名称不能为空");
             JSONArray items = o.optJSONArray("items");
             t.items = new ArrayList<>();
             if (items != null) for (int i = 0; i < items.length(); i++) t.items.add(items.getString(i));
             t.autoGenerate = true; // 自动生成强制开启
             t.genWeekday = o.optInt("genWeekday", 1);
-            TemplateStore.save(app, t);
+            if (TemplateStore.save(app, t) <= 0) return errJson("事项清单名称已存在：" + t.name);
             ReminderScheduler.rescheduleTemplate(app, t.id);
             ChecklistGenerator.ensureTodayGenerated(app); // 按关联提醒的日期规则补生成
-            return okJson((create ? "已新建模板「" : "已更新模板「") + t.name + "」");
+            return okJson((create ? "已新建事项清单「" : "已更新事项清单「") + t.name + "」");
         } catch (Exception e) {
-            return errJson("模板数据格式错误：" + e.getMessage());
+            return errJson("事项清单数据格式错误：" + e.getMessage());
         }
     }
 
@@ -577,7 +577,7 @@ public class ApiServer {
             if (r.type == ReminderStore.TYPE_WEEK && r.weekdays == 0) {
                 return errJson("周循环至少选择一个星期（周一至周日）");
             }
-            if (TemplateStore.get(app, r.templateId) == null) return errJson("模板不存在：" + r.templateId);
+            if (TemplateStore.get(app, r.templateId) == null) return errJson("事项清单不存在：" + r.templateId);
             ReminderStore.Reminder old = ReminderStore.get(app, r.id);
             if (old != null) r.calEventMap = old.calEventMap;
             ReminderStore.save(app, r);
@@ -624,14 +624,14 @@ public class ApiServer {
         }});
     }
 
-    /** 为指定模板生成指定日期清单（快照） */
+    /** 为指定事项清单生成指定日期清单（快照） */
     private String generateChecklist(byte[] body) {
         try {
             JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
             long templateId = o.optLong("templateId", -1);
             String date = o.optString("date", ChecklistStore.todayKey());
             TemplateStore.Template t = TemplateStore.get(app, templateId);
-            if (t == null) return errJson("模板不存在：" + templateId);
+            if (t == null) return errJson("事项清单不存在：" + templateId);
             ChecklistStore.addSnapshot(app, t, date);
             return okJson("已生成 " + date + " 的清单（" + t.items.size() + " 项）");
         } catch (Exception e) {
@@ -666,6 +666,7 @@ public class ApiServer {
     private static String wrap(JSONObject o) {
         try {
             o.put("locked", ApiLock.isLocked());
+            o.put("uiLocked", ApiLock.isLocked());
             o.put("lockNote", LOCK_NOTE);
         } catch (Exception ignored) {
         }

@@ -25,10 +25,6 @@ import com.cyclebell.app.scheduler.ChecklistGenerator;
 import com.cyclebell.app.spi.ApiBridges;
 import com.cyclebell.app.spi.UpdateBridge;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -42,7 +38,6 @@ import java.util.Locale;
  */
 public class MainActivity extends AppCompatActivity {
 
-    private static final String PROJECT_URL = "https://github.com/faron7/cycle-bell-android";
     /** 通知点击时携带此 extra，表示有待安装的更新 APK */
     public static final String EXTRA_INSTALL_UPDATE = "extra_install_update";
 
@@ -64,12 +59,11 @@ public class MainActivity extends AppCompatActivity {
         adapter = new ChecklistAdapter();
         rv.setAdapter(adapter);
 
-        findViewById(R.id.btnAbout).setOnClickListener(v -> showAbout());
-        findViewById(R.id.btnTodayAction).setOnClickListener(v -> showGenerateResetDialog());
-        // 底部导航：三个 tab 跳转统一挂在 HeaderBar.initNav
+        // 全局头部栏（日期 / AI / 备份恢复 / 关于）与底部导航统一由 HeaderBar 挂载
+        HeaderBar.init(this, this::refresh);
         HeaderBar.initNav(this);
-        // 高亮当前 tab
         HeaderBar.highlightNav(this, R.id.navToday);
+        findViewById(R.id.btnTodayAction).setOnClickListener(v -> showGenerateResetDialog());
 
         // 通知权限（Android 13+）+ 日历读写权限（同步系统日程）：首次进 App 申请
         List<String> perms = new ArrayList<>();
@@ -79,13 +73,6 @@ public class MainActivity extends AppCompatActivity {
             perms.add(android.Manifest.permission.POST_NOTIFICATIONS);
         }
         requestPermissions(perms.toArray(new String[0]), 1);
-
-        // 接口版入口：core 只负责显示/隐藏，接线交给 app-ai 的桥（基础版 get()=null → 隐藏）
-        View btnApi = findViewById(R.id.btnApi);
-        if (ApiBridges.get() != null) {
-            btnApi.setVisibility(View.VISIBLE);
-            ApiBridges.get().bindEntry(this, btnApi, this::refresh);
-        }
     }
 
     @Override
@@ -257,57 +244,6 @@ public class MainActivity extends AppCompatActivity {
             startActivity(i);
         } catch (Exception e) {
             Toast.makeText(this, "无法打开安装界面：" + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    /** 右上角「关于」：版本信息、作者、项目主页、联系方式、检查更新、开源许可 */
-    private void showAbout() {
-        View box = getLayoutInflater().inflate(R.layout.dialog_about, null);
-        ((TextView) box.findViewById(R.id.tvAboutVer)).setText(versionText());
-        box.findViewById(R.id.tvAboutGithub).setOnClickListener(v -> openUrl(PROJECT_URL));
-
-        box.findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> {
-            UpdateBridge ub = ApiBridges.getUpdate();
-            if (ub != null) ub.check(this, false);
-            else openUrl(PROJECT_URL + "/releases");
-        });
-
-        box.findViewById(R.id.btnLicense).setOnClickListener(v -> {
-            StringBuilder sb = new StringBuilder();
-            try (InputStream in = getResources().openRawResource(R.raw.license);
-                 BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) sb.append(line).append('\n');
-            } catch (Exception ignored) {
-            }
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.btn_license)
-                    .setMessage(sb.toString())
-                    .setPositiveButton(R.string.btn_confirm, null)
-                    .show();
-        });
-
-        new AlertDialog.Builder(this)
-                .setView(box)
-                .setPositiveButton(R.string.btn_open_project, (d, w) -> openUrl(PROJECT_URL))
-                .setNegativeButton(R.string.btn_close, null)
-                .show();
-    }
-
-    private String versionText() {
-        try {
-            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-            return "v" + pi.versionName + "（" + pi.versionCode + "）";
-        } catch (Exception e) {
-            return getString(R.string.version_unknown);
-        }
-    }
-
-    private void openUrl(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
-        } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.no_browser) + "\n" + url, Toast.LENGTH_LONG).show();
         }
     }
 

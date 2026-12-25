@@ -16,7 +16,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 独立提醒存储（v0.03 起提醒与模板解耦，提醒管理拥有自己的新建/编辑页）。
+ * 独立提醒存储（v0.03 起提醒与事项清单解耦，提醒管理拥有自己的新建/编辑页）。
  *
  * 提醒规则：
  *  - 提醒类型：周循环 / 月循环
@@ -24,7 +24,7 @@ import java.util.List;
  *  - 月循环日期（多选 bitmask）：每月 1 日 / 每月前 3 日 / 每月前 5 日 / 每月 15 日 / 每月最后 5 日 / 每月最后 3 日 / 每月最后 1 日
  *  - 节假日设置：不限制 / 法定休息日不提醒 / 仅法定休息日提醒
  *  - 提醒时间：最多 5 个不重复的 HH:mm（24 小时制）
- *  - 关联模板、重要提醒（系统日历 hwext_alert_type / agenda_info）
+ *  - 关联事项清单、重要提醒（系统日历 hwext_alert_type / agenda_info）
  *
  * 每条提醒还会持久化系统日历事件映射 calEventMap：
  * 键 = yyyyMMdd_HHmm，值 = CalendarProvider 的 eventId，
@@ -160,7 +160,7 @@ public class ReminderStore {
 
         public String summary(Context c) {
             TemplateStore.Template t = TemplateStore.get(c, templateId);
-            String tn = t == null ? "（模板已删除）" : t.name;
+            String tn = t == null ? "（事项清单已删除）" : t.name;
             String hl = holidayLabel();
             return tn + " · " + dayLabel() + " " + timesLabel()
                     + (hl.isEmpty() ? "" : " · " + hl)
@@ -275,7 +275,7 @@ public class ReminderStore {
         save(c, list);
     }
 
-    /** 删除某模板关联的全部提醒（模板删除时调用） */
+    /** 删除某事项清单关联的全部提醒（事项清单删除时调用） */
     public static List<Reminder> deleteForTemplate(Context c, long templateId) {
         List<Reminder> all = load(c);
         List<Reminder> removed = new ArrayList<>();
@@ -288,7 +288,7 @@ public class ReminderStore {
         return removed;
     }
 
-    /** 一次性迁移 v0.02 及以前「模板内嵌提醒」到独立 reminders.json */
+    /** 一次性迁移 v0.02 及以前「事项清单内嵌提醒」到独立 reminders.json */
     private static void migrateIfNeeded(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (sp.getBoolean(K_MIGRATED, false)) return;

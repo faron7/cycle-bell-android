@@ -99,6 +99,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:lineSpacingExtra="2dp"
+                android:text="AI 停止请求后 60 秒会自动解锁"
                 android:textColor="#FF78909C"
                 android:textSize="11sp" />
 
