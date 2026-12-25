@@ -226,11 +226,12 @@ public class AiUpdateBridge implements UpdateBridge {
     }
 
     private static String readText(InputStream in) throws Exception {
-        byte[] buf = new byte[8192];
+        java.io.InputStreamReader reader = new java.io.InputStreamReader(in, "UTF-8");
+        char[] buf = new char[8192];
         StringBuilder sb = new StringBuilder();
         int n;
-        while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
-        in.close();
+        while ((n = reader.read(buf)) > 0) sb.append(buf, 0, n);
+        reader.close();
         return sb.toString();
     }
 

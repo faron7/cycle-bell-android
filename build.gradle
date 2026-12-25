@@ -5,6 +5,6 @@ plugins {
 
 // 版本号只在这里改一次
 ext {
-    appVersionCode = 36
-    appVersionName = '0.36'
+    appVersionCode = 37
+    appVersionName = '0.37'
 }
