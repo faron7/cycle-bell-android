@@ -74,18 +74,46 @@ public class CalendarSync {
     }
 
     /**
-     * 保存/编辑提醒时只生成当日的日历事件。
-     * 未来日期的日程由每日 0:00 清单生成时按需创建（ChecklistGenerator → ensureEventForDate）。
+     * 保存/编辑提醒时同步本日的日历事件：先删当日旧事件，再按新设置重建
+     * （提醒时间/描述/重要标记变更后，当日日程随之更新）。
+     * 未来日期的日程不动，由每日 0:00 清单生成时按需创建（ChecklistGenerator → ensureEventForDate）。
      */
     public static int syncReminder(Context c, ReminderStore.Reminder r) {
-        if (r == null || !r.enabled || !CalendarBridge.hasWritePermission(c)) return 0;
+        if (r == null || !CalendarBridge.hasWritePermission(c)) return 0;
         TemplateStore.Template t = TemplateStore.get(c, r.templateId);
         if (t == null) return 0;
 
         Calendar cal = Calendar.getInstance();
         String dateKey = ChecklistStore.keyOf(cal.getTimeInMillis());
-        if (!r.matchesDay(cal, dateKey)) return 0;
+        // ★ 无论启用与否，先清掉本日旧事件（禁用时不再重建；启用时按新设置重建）
+        deleteEventsForDate(c, r, dateKey);
+        if (!r.enabled || !r.matchesDay(cal, dateKey)) return 0;
         return ensureEventForDate(c, r, dateKey, cal);
+    }
+
+    /** 删除某条提醒在指定日期的日历事件（编辑提醒时只动当日，不影响其它日期） */
+    public static void deleteEventsForDate(Context c, ReminderStore.Reminder r, String dateKey) {
+        if (r == null || !CalendarBridge.hasWritePermission(c)
+                || r.calEventMap == null || r.calEventMap.isEmpty()) return;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(r.calEventMap);
+            List<Long> toDelete = new ArrayList<>();
+            List<String> toRemove = new ArrayList<>();
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) {
+                String key = it.next();
+                if (key.length() >= 9 && key.substring(0, 8).equals(dateKey) && key.charAt(8) == '_') {
+                    long evId = o.optLong(key, -1);
+                    if (evId > 0) toDelete.add(evId);
+                    toRemove.add(key);
+                }
+            }
+            if (!toDelete.isEmpty()) CalendarBridge.deleteEventsByIds(c, toDelete);
+            for (String k : toRemove) o.remove(k);
+            r.calEventMap = o.toString();
+            ReminderStore.save(c, r);
+        } catch (Exception ignored) {
+        }
     }
 
     /** v0.16: App 打开 / 开机 / 每日 0:05 —— 不再预创建日历事件（事件随清单生成）。 */

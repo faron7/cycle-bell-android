@@ -2,7 +2,10 @@ package com.cyclebell.app.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -57,6 +60,30 @@ public class RingActivity extends Activity {
                 | android.view.WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON);
 
         setContentView(R.layout.activity_ring);
+
+        // ★ 锁屏响铃时程序化解除锁屏：响铃画面直接成为前台，
+        //   用户无需手动上滑解锁（Android 13+ 现代 API，旧 FLAG_DISMISS_KEYGUARD 在新系统已失效）
+        if (Build.VERSION.SDK_INT >= 33) {
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km != null && km.isKeyguardLocked()) {
+                km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+                    @Override
+                    public void onDismissSucceeded() {
+                        // 锁屏已解除，响铃页保持在前台常亮
+                    }
+
+                    @Override
+                    public void onDismissCancelled() {
+                        // 用户取消了解锁流程：页面仍以 showWhenLocked 覆盖在锁屏之上，可手动上滑
+                    }
+
+                    @Override
+                    public void onDismissError() {
+                        // 解锁失败：同上，页面仍覆盖在锁屏之上
+                    }
+                });
+            }
+        }
 
         long reminderId = getIntent().getLongExtra(EXTRA_REMINDER_ID, -1);
         if (reminderId < 0) { finish(); return; }

@@ -73,22 +73,29 @@ public class RingService extends Service {
         if (wakeLock != null && !wakeLock.isHeld()) wakeLock.acquire(15 * 60 * 1000L);
 
         // 前台服务就绪后拉起全屏页（绕过后台启动限制）
-        handler.post(() -> {
-            try {
-                Intent show = new Intent(this, com.cyclebell.app.ui.RingActivity.class);
-                show.putExtra(EXTRA_REMINDER_ID, reminderId);
-                show.putExtra(EXTRA_TEMPLATE_ID, templateId);
-                show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(show);
-            } catch (Exception ignored) {
-            }
-        });
+        openRingScreen(reminderId, templateId);
+        // 部分系统会拦截第一次后台启动，隔 1s / 3s 再兜底重试（SINGLE_TOP，重复拉起无害）
+        handler.postDelayed(() -> { if (ringing) openRingScreen(reminderId, templateId); }, 1000);
+        handler.postDelayed(() -> { if (ringing) openRingScreen(reminderId, templateId); }, 3000);
 
         playRing();
         startVibrate();
         return START_STICKY;
+    }
+
+    /** 拉起全屏响铃页（前台服务启动 Activity 是允许的）；失败由通知 fullScreenIntent 兜底 */
+    private void openRingScreen(long reminderId, long templateId) {
+        try {
+            Intent show = new Intent(this, com.cyclebell.app.ui.RingActivity.class);
+            show.putExtra(EXTRA_REMINDER_ID, reminderId);
+            show.putExtra(EXTRA_TEMPLATE_ID, templateId);
+            show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(show);
+        } catch (Exception ignored) {
+            // 万一被拦，还有通知的 fullScreenIntent 兜底
+        }
     }
 
     private void createChannel() {
@@ -96,7 +103,7 @@ public class RingService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 NotificationChannel ch = new NotificationChannel(CHANNEL_ID,
-                        getString(R.string.ring_channel_name), NotificationManager.IMPORTANCE_HIGH);
+                        getString(R.string.ring_channel_name), NotificationManager.IMPORTANCE_MAX);
                 ch.setDescription(getString(R.string.ring_channel_desc));
                 ch.enableVibration(true);
                 ch.setBypassDnd(true);
@@ -138,7 +145,7 @@ public class RingService extends Service {
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setOngoing(true)
                 .setAutoCancel(false)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(pi, true)
                 .setContentIntent(pi)

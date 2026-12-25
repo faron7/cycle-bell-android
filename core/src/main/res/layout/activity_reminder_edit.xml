@@ -9,15 +9,29 @@
     <!-- 全局头部栏（冻结） -->
     <include layout="@layout/header_bar" />
 
-    <!-- 页面标题（冻结，与管理页同款：primary 色 22sp 粗体） -->
-    <TextView
-        android:id="@+id/tvPageTitle"
-        android:layout_width="wrap_content"
+    <!-- 页面标题（冻结，与管理页标题行完全同款：padding / 高度 / 居中一致） -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/reminder_new_title"
-        android:textColor="@color/primary"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvPageTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:text="@string/reminder_new_title"
+            android:textColor="@color/primary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
